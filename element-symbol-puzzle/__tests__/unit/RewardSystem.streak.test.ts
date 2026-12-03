@@ -63,8 +63,9 @@ describe('RewardSystem', () => {
       expect(() => rewardSystem.getStreakDays('   ')).toThrow('Invalid userId');
     });
 
-    it('should throw error for non-existent user', () => {
-      expect(() => rewardSystem.getStreakDays('non-existent-user')).toThrow('User non-existent-user not found');
+    it('should return 0 streak for non-existent user', () => {
+      // 存在しないユーザーにはデフォルト進捗が返される（issue #41 の新挙動）
+      expect(rewardSystem.getStreakDays('non-existent-user')).toBe(0);
     });
   });
 

@@ -90,8 +90,20 @@ describe('RewardSystem', () => {
       expect(() => rewardSystem.getUnlockedBadges('   ')).toThrow('Invalid userId');
     });
 
-    it('should throw error for non-existent user', () => {
-      expect(() => rewardSystem.getUnlockedBadges('non-existent-user')).toThrow('User non-existent-user not found');
+    it('should return empty badges for non-existent user', () => {
+      // 存在しないユーザーにはデフォルト進捗が返される（issue #41 の新挙動）
+      expect(rewardSystem.getUnlockedBadges('non-existent-user')).toEqual([]);
+    });
+
+    it('should retain a badge awarded to a previously unknown user', () => {
+      // awardBadge は書き込みパスなのでユーザーを登録し、バッジが永続化される（issue #41）
+      rewardSystem.awardBadge('brand-new-user', 'elements-15');
+
+      expect(progressTrackingSystem.getProgress('brand-new-user').badges).toContain('elements-15');
+      expect(
+        rewardSystem.getUnlockedBadges('brand-new-user').some((b) => b.id === 'elements-15'),
+      ).toBe(true);
+      expect(rewardSystem.getAchievements('brand-new-user')).toHaveLength(1);
     });
   });
 
