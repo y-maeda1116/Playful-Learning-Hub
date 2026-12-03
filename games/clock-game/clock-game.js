@@ -13,6 +13,12 @@ function initClockGame() {
     let totalQuestions = 0;
     let correctInLevel = 0;
 
+    // 学習きろく（shared/game-progress）。未読み込みのページでも動くようにダミーで代替する
+    // 1 セッション = 5 問（途中でページを離れた分も自動で記録される）
+    const progress = (typeof gameProgress !== 'undefined')
+        ? gameProgress.createSession('clock-game', { flushEvery: 5 })
+        : { answer() {}, flush() {} };
+
     const difficultyConfig = {
         1: { minuteStep: 60, label: 'じちょうど' },
         2: { minuteStep: 30, label: 'はん' },
@@ -199,6 +205,7 @@ function initClockGame() {
         const correctTime = formatTime(currentAnswer.hours, currentAnswer.minutes);
         const feedbackEl = document.getElementById('clock-feedback');
         const isCorrect = selected === correctTime;
+        progress.answer(isCorrect);
 
         if (isCorrect) {
             score++;

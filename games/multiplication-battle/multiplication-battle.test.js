@@ -4,6 +4,7 @@
  */
 
 const { initMultiplicationBattle } = require('./multiplication-battle.js');
+const { GameProgress } = require('../../shared/game-progress/game-progress.js');
 
 describe('initMultiplicationBattle', () => {
     let container;
@@ -78,5 +79,65 @@ describe('initMultiplicationBattle', () => {
 
         const message = document.getElementById('kuku-battle-message');
         expect(message.textContent).toContain('ざんねん');
+    });
+});
+
+describe('initMultiplicationBattle: 学習きろく', () => {
+    let container;
+    let progress;
+
+    const solveCurrentProblem = () => {
+        const [a, b] = document.getElementById('kuku-problem-text').textContent.match(/(\d+) × (\d+)/).slice(1);
+        return Number(a) * Number(b);
+    };
+
+    const submit = (value) => {
+        document.getElementById('kuku-answer-input').value = String(value);
+        document.getElementById('kuku-submit-btn').click();
+    };
+
+    const monsterHp = () => Number(document.getElementById('kuku-hp-text').textContent.match(/HP: (\d+)/)[1]);
+
+    beforeEach(() => {
+        vi.useFakeTimers();
+        localStorage.clear();
+        progress = new GameProgress();
+        globalThis.gameProgress = progress;
+        container = document.createElement('div');
+        container.id = 'multiplication-battle-game';
+        document.body.appendChild(container);
+        initMultiplicationBattle();
+    });
+
+    afterEach(() => {
+        // 前のテストのセッションが pagehide で別テストの記録に混ざらないよう、先に吐き出す
+        window.dispatchEvent(new Event('pagehide'));
+        vi.clearAllTimers();
+        vi.useRealTimers();
+        delete globalThis.gameProgress;
+        document.body.removeChild(container);
+    });
+
+    test('モンスターをやっつけると、その戦いの正答数・回答数が 1 セッションとして保存される', () => {
+        const hp = monsterHp();
+        submit(solveCurrentProblem() + 1); // まちがい 1 回
+        for (let i = 0; i < hp; i++) {
+            submit(solveCurrentProblem());
+        }
+
+        expect(progress.getStats('multiplication-battle')).toMatchObject({ plays: 1, correct: hp, total: hp + 1 });
+    });
+
+    test('倒す前は保存されない', () => {
+        submit(solveCurrentProblem());
+        expect(monsterHp()).toBeGreaterThan(0);
+        expect(progress.getStats('multiplication-battle')).toBeNull();
+    });
+
+    test('gameProgress が読み込まれていないページでもゲームは動く', () => {
+        delete globalThis.gameProgress;
+        container.textContent = '';
+        initMultiplicationBattle();
+        expect(() => submit(solveCurrentProblem())).not.toThrow();
     });
 });

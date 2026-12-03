@@ -17,6 +17,12 @@ function initMultiplicationBattle() {
         { tables: [2, 3, 4, 5, 6, 7, 8, 9], label: 'ミックス' },
     ];
 
+    // 学習きろく（shared/game-progress）。未読み込みのページでも動くようにダミーで代替する
+    // 1 セッション = モンスター 1 体との戦い（やっつけたら記録する）
+    const progress = (typeof gameProgress !== 'undefined')
+        ? gameProgress.createSession('multiplication-battle')
+        : { answer() {}, flush() {} };
+
     let currentStage = 0;
     let monstersDefeated = 0;
     let monsterEmoji = '';
@@ -150,12 +156,16 @@ function initMultiplicationBattle() {
             return;
         }
 
-        if (playerAnswer === currentProblem.answer) {
+        const isCorrect = playerAnswer === currentProblem.answer;
+        progress.answer(isCorrect);
+
+        if (isCorrect) {
             totalCorrect++;
             messageEl.textContent = 'せいかい！モンスターに１のダメージ！ ⚔️';
             monsterHP--;
 
             if (monsterHP <= 0) {
+                progress.flush();
                 monstersDefeated++;
                 messageEl.textContent = `やったー！ ${monsterEmoji} をやっつけた！ 🎉`;
 
