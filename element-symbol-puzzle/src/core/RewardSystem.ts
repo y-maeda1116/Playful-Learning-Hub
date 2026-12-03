@@ -120,7 +120,8 @@ export class RewardSystem {
       throw new Error(`Badge ${badgeId} not found`);
     }
 
-    const progress = this.progressTrackingSystem.getProgress(userId);
+    // Awarding is a write path: register unknown users so the badge persists
+    const progress = this.progressTrackingSystem.getOrCreateProgress(userId);
 
     // Check if badge already awarded
     if (progress.badges.includes(badgeId)) {

@@ -118,9 +118,13 @@ export class ProgressTrackingSystem {
 
   /**
    * Get user progress
+   * Unknown (first-time) users get a default progress object with no
+   * history, so querying progress before the first completed session
+   * does not crash. The default is not registered in progressData;
+   * a user entry is created by updateProgress.
    * @param userId - The user ID
-   * @returns The UserProgress object
-   * @throws Error if user not found
+   * @returns The UserProgress object, or a default progress (grade level 3, no history) for unknown users
+   * @throws Error if userId is invalid
    */
   getProgress(userId: string): UserProgress {
     if (!userId || userId.trim() === '') {
@@ -129,9 +133,45 @@ export class ProgressTrackingSystem {
 
     const progress = this.progressData.get(userId);
     if (!progress) {
-      throw new Error(`User ${userId} not found`);
+      return this.createDefaultProgress(userId);
     }
     return progress;
+  }
+
+  /**
+   * Get user progress, creating (and registering) it for unknown users
+   * Use this for write paths that must persist changes: the returned
+   * progress object is registered in progressData, so mutations are kept.
+   * @param userId - The user ID
+   * @param gradeLevel - The grade level for newly created users (default 3)
+   * @returns The UserProgress object
+   * @throws Error if userId is invalid
+   */
+  getOrCreateProgress(userId: string, gradeLevel: 3 | 4 | 5 | 6 = 3): UserProgress {
+    if (!userId || userId.trim() === '') {
+      throw new Error('Invalid userId: must not be empty');
+    }
+    return this.initializeUserProgress(userId, gradeLevel);
+  }
+
+  /**
+   * Create a default (empty history) progress object for an unknown user
+   * @param userId - The user ID
+   * @returns A fresh UserProgress object (not registered in progressData)
+   */
+  private createDefaultProgress(userId: string): UserProgress {
+    return {
+      userId,
+      gradeLevel: 3,
+      elementsLearned: {},
+      totalSessionTime: 0,
+      sessionCount: 0,
+      averageAccuracy: 0,
+      badges: [],
+      streakDays: 0,
+      lastSessionDate: 0,
+      jigsawPuzzlesCompleted: 0,
+    };
   }
 
   /**
@@ -139,7 +179,7 @@ export class ProgressTrackingSystem {
    * Based on the percentage of elements mastered
    * @param userId - The user ID
    * @returns The mastery level as a percentage (0-100)
-   * @throws Error if user not found
+   * @throws Error if userId is invalid
    */
   calculateMasteryLevel(userId: string): number {
     const progress = this.getProgress(userId);
@@ -158,7 +198,7 @@ export class ProgressTrackingSystem {
    * Returns elements with low accuracy or not yet mastered
    * @param userId - The user ID
    * @returns Array of element IDs that need practice, sorted by accuracy (lowest first)
-   * @throws Error if user not found
+   * @throws Error if userId is invalid
    */
   getWeakElements(userId: string): string[] {
     const progress = this.getProgress(userId);
@@ -177,6 +217,7 @@ export class ProgressTrackingSystem {
 
   /**
    * Save progress to local storage
+   * Unknown users get their default (empty) progress saved.
    * @param userId - The user ID
    * @throws Error if localStorage is not available or userId is invalid
    */

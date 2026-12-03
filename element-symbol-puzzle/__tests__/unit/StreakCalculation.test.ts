@@ -754,10 +754,9 @@ describe('Streak Calculation System', () => {
       expect(() => rewardSystem.getStreakDays('   ')).toThrow('Invalid userId');
     });
 
-    it('should throw error for non-existent user in getStreakDays', () => {
-      expect(() => rewardSystem.getStreakDays('non-existent-user')).toThrow(
-        'User non-existent-user not found',
-      );
+    it('should return 0 streak for non-existent user in getStreakDays', () => {
+      // 存在しないユーザーにはデフォルト進捗が返される（issue #41 の新挙動）
+      expect(rewardSystem.getStreakDays('non-existent-user')).toBe(0);
     });
 
     it('should handle streak calculation with zero answers', () => {

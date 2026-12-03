@@ -21,6 +21,8 @@ export class GameEngine {
   private sessions: Map<string, GameSession> = new Map();
   private answerStartTimes: Map<string, number> = new Map(); // Track when answer submission started
   private sessionUserIds: Map<string, string> = new Map(); // Track userId for each session
+  private feedbackAudioContext: AudioContext | null = null; // Shared context, closed after playback ends
+  private inFlightFeedbackSequences = 0; // Scheduled tone sequences not yet finished
 
   constructor(difficultySystem?: DifficultyAdjustmentSystem, audioSystem?: AudioSystem) {
     this.contentManager = new ElementContentManager();
@@ -160,6 +162,12 @@ export class GameEngine {
     // Calculate response time (in milliseconds)
     const startTime = this.answerStartTimes.get(sessionId) || session.startTime;
     const responseTime = Date.now() - startTime;
+
+    // Recover from corrupted session answers data (e.g. null after
+    // data corruption) instead of crashing with a TypeError
+    if (!Array.isArray(session.answers)) {
+      session.answers = [];
+    }
 
     const answer: Answer = {
       elementId: currentElement.id,
@@ -315,6 +323,93 @@ export class GameEngine {
   }
 
   /**
+   * Get the shared feedback AudioContext
+   * Reuses the previously created context while it is still open so that
+   * consecutive answers never accumulate live contexts (browsers cap
+   * concurrent AudioContexts at ~6).
+   * @returns A reusable AudioContext, or null if the Web Audio API is unavailable
+   */
+  private getFeedbackAudioContext(): AudioContext | null {
+    const AudioContextCtor = (window as any).AudioContext || (window as any).webkitAudioContext;
+    if (!AudioContextCtor) {
+      return null;
+    }
+    if (this.feedbackAudioContext && this.feedbackAudioContext.state !== 'closed') {
+      return this.feedbackAudioContext;
+    }
+    this.feedbackAudioContext = new AudioContextCtor();
+    return this.feedbackAudioContext;
+  }
+
+  /**
+   * Close the shared feedback AudioContext once playback has finished
+   * @param audioContext - The context to release
+   */
+  private closeFeedbackAudioContext(audioContext: AudioContext): void {
+    audioContext.close().catch(() => {
+      // Ignore close errors - audio is optional
+    });
+  }
+
+  /**
+   * Release a shared context after playback, clearing the cached reference
+   * @param audioContext - The context that finished playing
+   */
+  private releaseFeedbackAudioContext(audioContext: AudioContext): void {
+    if (this.feedbackAudioContext === audioContext) {
+      this.feedbackAudioContext = null;
+    }
+    this.closeFeedbackAudioContext(audioContext);
+  }
+
+  /**
+   * Play a single sine tone on the shared feedback AudioContext
+   * @param frequency - The tone frequency in Hz
+   * @param duration - The tone duration in seconds
+   * @param volume - The initial gain value
+   */
+  private playTone(frequency: number, duration: number, volume: number): void {
+    const audioContext = this.getFeedbackAudioContext();
+    if (!audioContext) {
+      return;
+    }
+
+    const oscillator = audioContext.createOscillator();
+    const gainNode = audioContext.createGain();
+
+    oscillator.connect(gainNode);
+    gainNode.connect(audioContext.destination);
+
+    oscillator.frequency.value = frequency;
+    oscillator.type = 'sine';
+
+    gainNode.gain.setValueAtTime(volume, audioContext.currentTime);
+    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration);
+
+    oscillator.start(audioContext.currentTime);
+    oscillator.stop(audioContext.currentTime + duration);
+
+    this.releaseWhenSequenceEnds(audioContext, oscillator);
+  }
+
+  /**
+   * Release a shared context once its tone sequence has finished playing
+   * Tracks in-flight sequences so an earlier, shorter playback finishing
+   * later cannot close the context while a longer one is still sounding.
+   * @param audioContext - The shared context the sequence plays on
+   * @param lastOscillator - The last oscillator of the sequence
+   */
+  private releaseWhenSequenceEnds(audioContext: AudioContext, lastOscillator: OscillatorNode): void {
+    this.inFlightFeedbackSequences++;
+    lastOscillator.onended = () => {
+      this.inFlightFeedbackSequences--;
+      if (this.inFlightFeedbackSequences === 0) {
+        this.releaseFeedbackAudioContext(audioContext);
+      }
+    };
+  }
+
+  /**
    * Play audio for element pronunciation when element is selected
    * @param element - The element to play audio for
    * @returns A promise that resolves when audio playback completes or fails gracefully
@@ -336,23 +431,8 @@ export class GameEngine {
    */
   async playCorrectFeedbackAudio(): Promise<void> {
     try {
-      // Create a simple success tone using Web Audio API
-      const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
-      const oscillator = audioContext.createOscillator();
-      const gainNode = audioContext.createGain();
-
-      oscillator.connect(gainNode);
-      gainNode.connect(audioContext.destination);
-
       // Play a pleasant "ding" sound (C5 note)
-      oscillator.frequency.value = 523.25; // C5
-      oscillator.type = 'sine';
-
-      gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
-      gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
-
-      oscillator.start(audioContext.currentTime);
-      oscillator.stop(audioContext.currentTime + 0.3);
+      this.playTone(523.25, 0.3, 0.3);
     } catch (error) {
       // Silently fail - audio is optional
       console.debug('Correct feedback audio failed:', error);
@@ -365,23 +445,8 @@ export class GameEngine {
    */
   async playIncorrectFeedbackAudio(): Promise<void> {
     try {
-      // Create a simple error tone using Web Audio API
-      const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
-      const oscillator = audioContext.createOscillator();
-      const gainNode = audioContext.createGain();
-
-      oscillator.connect(gainNode);
-      gainNode.connect(audioContext.destination);
-
       // Play a lower "buzz" sound (A3 note)
-      oscillator.frequency.value = 220; // A3
-      oscillator.type = 'sine';
-
-      gainNode.gain.setValueAtTime(0.2, audioContext.currentTime);
-      gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.2);
-
-      oscillator.start(audioContext.currentTime);
-      oscillator.stop(audioContext.currentTime + 0.2);
+      this.playTone(220, 0.2, 0.2);
     } catch (error) {
       // Silently fail - audio is optional
       console.debug('Incorrect feedback audio failed:', error);
@@ -394,14 +459,17 @@ export class GameEngine {
    */
   async playRewardNotificationAudio(): Promise<void> {
     try {
-      // Create a celebratory tone sequence using Web Audio API
-      const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const audioContext = this.getFeedbackAudioContext();
+      if (!audioContext) {
+        return;
+      }
 
       // Play a sequence of notes: C5, E5, G5 (C major chord)
       const notes = [523.25, 659.25, 783.99]; // C5, E5, G5
       const noteDuration = 0.15;
       const delayBetweenNotes = 0.1;
 
+      let lastOscillator: OscillatorNode | null = null;
       for (let i = 0; i < notes.length; i++) {
         const startTime = audioContext.currentTime + i * (noteDuration + delayBetweenNotes);
 
@@ -419,6 +487,13 @@ export class GameEngine {
 
         oscillator.start(startTime);
         oscillator.stop(startTime + noteDuration);
+
+        lastOscillator = oscillator;
+      }
+
+      // Close the shared context once the final note has finished playing
+      if (lastOscillator) {
+        this.releaseWhenSequenceEnds(audioContext, lastOscillator);
       }
     } catch (error) {
       // Silently fail - audio is optional

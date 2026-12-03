@@ -226,10 +226,13 @@ describe('ProgressTrackingSystem - Progress Retrieval', () => {
   });
 
   describe('getProgress', () => {
-    it('should throw error for non-existent user', () => {
-      expect(() => progressSystem.getProgress('non-existent-user')).toThrow(
-        'User non-existent-user not found',
-      );
+    it('should return default progress for non-existent user', () => {
+      // 存在しないユーザーにはデフォルト進捗が返される（issue #41 の新挙動）
+      const progress = progressSystem.getProgress('non-existent-user');
+      expect(progress.userId).toBe('non-existent-user');
+      expect(progress.sessionCount).toBe(0);
+      expect(progress.streakDays).toBe(0);
+      expect(progress.elementsLearned).toEqual({});
     });
 
     it('should throw error for invalid userId', () => {
@@ -285,10 +288,9 @@ describe('ProgressTrackingSystem - Mastery Level', () => {
       expect(masteryLevel).toBe(0);
     });
 
-    it('should throw error for non-existent user', () => {
-      expect(() => progressSystem.calculateMasteryLevel('non-existent-user')).toThrow(
-        'User non-existent-user not found',
-      );
+    it('should return 0 mastery level for non-existent user', () => {
+      // 存在しないユーザーにはデフォルト進捗が返される（issue #41 の新挙動）
+      expect(progressSystem.calculateMasteryLevel('non-existent-user')).toBe(0);
     });
 
     it('should calculate mastery level as percentage', () => {
@@ -325,10 +327,9 @@ describe('ProgressTrackingSystem - Weak Elements', () => {
       expect(Array.isArray(weakElements)).toBe(true);
     });
 
-    it('should throw error for non-existent user', () => {
-      expect(() => progressSystem.getWeakElements('non-existent-user')).toThrow(
-        'User non-existent-user not found',
-      );
+    it('should return empty weak elements for non-existent user', () => {
+      // 存在しないユーザーにはデフォルト進捗が返される（issue #41 の新挙動）
+      expect(progressSystem.getWeakElements('non-existent-user')).toEqual([]);
     });
 
     it('should return elements sorted by accuracy', () => {
@@ -395,10 +396,15 @@ describe('ProgressTrackingSystem - Local Storage', () => {
       expect(() => progressSystem.saveToLocalStorage('')).toThrow('Invalid userId');
     });
 
-    it('should throw error for non-existent user', () => {
-      expect(() => progressSystem.saveToLocalStorage('non-existent-user')).toThrow(
-        'User non-existent-user not found',
-      );
+    it('should save default progress for non-existent user', () => {
+      // 存在しないユーザーにはデフォルト進捗が保存される（issue #41 の新挙動）
+      expect(() => progressSystem.saveToLocalStorage('non-existent-user')).not.toThrow();
+
+      if (typeof localStorage !== 'undefined') {
+        const stored = localStorage.getItem('element-puzzle-progress-non-existent-user');
+        expect(stored).toBeDefined();
+        expect(stored).not.toBeNull();
+      }
     });
 
     it('should store data with correct key format', () => {

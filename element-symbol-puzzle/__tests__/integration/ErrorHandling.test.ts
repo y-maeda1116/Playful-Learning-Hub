@@ -67,13 +67,13 @@ describe('ErrorHandling - Corrupted Session Data', () => {
     }).toThrow();
   });
 
-  it('should throw when session answers data is corrupted', () => {
+  it('should recover from corrupted answers data', () => {
     const session = engine.startSession('matching', 3);
     (session as any).answers = null;
-    // answers が null の場合は submitAnswer 内で TypeError になる（ソースの現在挙動）
-    expect(() => {
-      engine.submitAnswer(session.sessionId, session.elements[0].id);
-    }).toThrow(TypeError);
+    // answers が null でも submitAnswer は空配列として回復し、ゲームを続行できる
+    const answer = engine.submitAnswer(session.sessionId, session.elements[0].name);
+    expect(answer.correct).toBe(true);
+    expect(engine.getSession(session.sessionId).answers).toHaveLength(1);
   });
 });
 
@@ -266,11 +266,9 @@ describe('ErrorHandling - User Notifications', () => {
     }).toThrow();
   });
 
-  it('should throw for unknown user when getting badges', () => {
-    // 存在しないユーザーは getProgress で throw される（ソースの現在挙動）
-    expect(() => {
-      rewardSystem.getUnlockedBadges('newuser');
-    }).toThrow(/not found/);
+  it('should return empty badges for unknown user', () => {
+    // 存在しないユーザーにはデフォルト進捗が返され、バッジは空（ソースの新挙動）
+    expect(rewardSystem.getUnlockedBadges('newuser')).toEqual([]);
   });
 
   it('should handle invalid user for streak', () => {
@@ -279,11 +277,9 @@ describe('ErrorHandling - User Notifications', () => {
     }).toThrow();
   });
 
-  it('should throw for unknown user when getting streak', () => {
-    // 存在しないユーザーは getProgress で throw される（ソースの現在挙動）
-    expect(() => {
-      rewardSystem.getStreakDays('newuser');
-    }).toThrow(/not found/);
+  it('should return 0 streak for unknown user', () => {
+    // 存在しないユーザーにはデフォルト進捗が返され、連続日数は 0（ソースの新挙動）
+    expect(rewardSystem.getStreakDays('newuser')).toBe(0);
   });
 });
 
@@ -348,24 +344,21 @@ describe('ErrorHandling - Progress Tracking', () => {
     }).toThrow();
   });
 
-  it('should throw for unknown user when calculating mastery', () => {
-    // 存在しないユーザーは getProgress で throw される（ソースの現在挙動）
-    expect(() => {
-      progressSystem.calculateMasteryLevel('newuser');
-    }).toThrow(/not found/);
+  it('should return 0 mastery for unknown user', () => {
+    // 存在しないユーザーにはデフォルト進捗が返され、習熟度は 0（ソースの新挙動）
+    expect(progressSystem.calculateMasteryLevel('newuser')).toBe(0);
   });
 
-  it('should throw for unknown user when getting weak elements', () => {
-    // 存在しないユーザーは getProgress で throw される（ソースの現在挙動）
-    expect(() => {
-      progressSystem.getWeakElements('newuser');
-    }).toThrow(/not found/);
+  it('should return empty weak elements for unknown user', () => {
+    // 存在しないユーザーにはデフォルト進捗が返され、苦手要素は空（ソースの新挙動）
+    expect(progressSystem.getWeakElements('newuser')).toEqual([]);
   });
 
-  it('should handle non-existent user', () => {
-    expect(() => {
-      progressSystem.getProgress('nonexistent');
-    }).toThrow();
+  it('should return default progress for non-existent user', () => {
+    // 存在しないユーザーにはデフォルト進捗が返される（ソースの新挙動）
+    const progress = progressSystem.getProgress('nonexistent');
+    expect(progress.userId).toBe('nonexistent');
+    expect(progress.sessionCount).toBe(0);
   });
 });
 
