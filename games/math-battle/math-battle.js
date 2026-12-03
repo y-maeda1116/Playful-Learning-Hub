@@ -6,6 +6,12 @@ function initMathBattleGame() {
 
     const monsters = ['👹', '👻', '👾', '👽', '💀', '👺'];
 
+    // 学習きろく（shared/game-progress）。未読み込みのページでも動くようにダミーで代替する
+    // 1 セッション = モンスター 1 体との戦い（やっつけたら記録する）
+    const progress = (typeof gameProgress !== 'undefined')
+        ? gameProgress.createSession('math-battle')
+        : { answer() {}, flush() {} };
+
     let monsterEmoji = '';
     let monsterHP = 0;
     let maxMonsterHP = 0;
@@ -87,11 +93,15 @@ function initMathBattleGame() {
             return;
         }
 
-        if (playerAnswer === currentProblem.answer) {
+        const isCorrect = playerAnswer === currentProblem.answer;
+        progress.answer(isCorrect);
+
+        if (isCorrect) {
             battleMessageEl.textContent = 'せいかい！モンスターに１のダメージ！';
             monsterHP--;
 
             if (monsterHP <= 0) {
+                progress.flush();
                 battleMessageEl.textContent = `やったー！ ${monsterEmoji} をやっつけた！`;
                 setTimeout(spawnNewMonster, 2000);
             } else {

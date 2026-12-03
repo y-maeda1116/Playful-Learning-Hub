@@ -25,6 +25,12 @@ class KanjiPuzzle {
         this.isGameActive = false;
         this.currentProblem = null;
 
+        // 学習きろく（shared/game-progress）。未読み込みのページでも動くようにダミーで代替する
+        // 1 セッション = 5 問（途中でページを離れた分も自動で記録される）
+        this.progress = (typeof gameProgress !== 'undefined')
+            ? gameProgress.createSession('kanji-puzzle', { flushEvery: 5 })
+            : { answer() {}, flush() {} };
+
         this.difficultySettings = {
             '7-8':   { grades: [1, 2], choicesCount: 4, types: ['reading'] },
             '9-10':  { grades: [2, 3, 4], choicesCount: 4, types: ['reading', 'composition'] },
@@ -230,6 +236,7 @@ class KanjiPuzzle {
 
         this.totalQuestions++;
         const isCorrect = selected === this.currentProblem.answer;
+        this.progress.answer(isCorrect);
 
         if (isCorrect) {
             this.score++;
@@ -286,6 +293,7 @@ class KanjiPuzzle {
     }
 
     destroy() {
+        this.progress.flush();
         this.isGameActive = false;
         if (this.container) {
             this.clearContainer(this.container);

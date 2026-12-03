@@ -126,6 +126,22 @@ class ProgressIntegration {
     }
     
     /**
+     * 学習系ゲーム（算数・漢字・時計など）の 1 セッション分の結果を記録する。
+     * 実体は shared/game-progress の gameProgress（localStorage に保存）。
+     * @param {string} gameId 例: 'math-battle'
+     * @param {{correct: number, total: number}} result 正答数と回答数
+     * @returns {Object|null} 更新後のそのゲームの記録。記録先が無い／入力が不正なら null
+     */
+    recordSession(gameId, result) {
+        const store = typeof globalThis !== 'undefined' ? globalThis.gameProgress : undefined;
+        if (!store || typeof store.recordSession !== 'function') {
+            console.warn('gameProgress not available');
+            return null;
+        }
+        return store.recordSession(gameId, result);
+    }
+
+    /**
      * 進捗サマリーを表示
      */
     showProgressSummary(containerId) {

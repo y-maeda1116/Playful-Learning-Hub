@@ -51,6 +51,28 @@ The website is structured by age group, and each page bundles several games that
 *   [Vitest](https://vitest.dev/) with [jsdom](https://github.com/jsdom/jsdom) for unit testing
 *   Shared infrastructure for sound (`shared/audio-manager/`), progress tracking (`shared/progress-tracker/`), badges (`shared/badge-system/`), and gamification (`shared/gamification-system/`)
 
+## Learning Progress
+
+Progress is saved in the browser (`localStorage`) in two separate ways. Nothing is sent to a server.
+
+| Mechanism | Used by | Where it is shown |
+|---|---|---|
+| `shared/progress-tracker/` + `shared/progress-integration/` (per-character stats, badges, gamification) | Hiragana/Katakana learning (`games/hiragana-learning/`), on `ages-3-4.html` and `ages-5-6.html` | The learning summary on those pages |
+| `shared/game-progress/` (play count and correct/total answers per game) | Math Battle (`math-battle`), Multiplication Battle (`multiplication-battle`), Kanji Puzzle (`kanji-puzzle`), Clock Game (`clock-game`) | "学習きろく" panel on `ages-5-6.html` (clock), `ages-7-8.html`, `ages-9-10.html`, and `ages-11-12.html` |
+
+All other games do not record progress yet. `games/emotion-game/` only references the shared modules in a comment and does not use them.
+
+To record progress from another game, create a session and report answers (`gameProgress` is provided by `shared/game-progress/game-progress.js`; load that script before the game script):
+
+```js
+const progress = gameProgress.createSession('my-game-id', { flushEvery: 5 });
+progress.answer(isCorrect); // call on every answer; a session is saved every 5 answers
+progress.flush();           // or save the pending answers as one session right now
+// Direct call: gameProgress.recordSession('my-game-id', { correct: 3, total: 5 })
+```
+
+Then add the game id to a `data-game-ids` list in the "学習きろく" element of the age page and a label in `GAME_LABELS`.
+
 ## Project Structure
 
 *   `index.html` — landing page linking to each age group
@@ -83,7 +105,7 @@ To preview the app, open `index.html` in a browser, or serve the directory with 
 
 ## Testing
 
-Every game and shared module has a companion `*.test.js` file (34 in total), run with Vitest in a jsdom environment:
+Every game and shared module has a companion `*.test.js` file (one per module), run with Vitest in a jsdom environment:
 
 
 ```bash

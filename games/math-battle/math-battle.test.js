@@ -2,6 +2,7 @@ import { describe, test, expect, beforeEach } from 'vitest';
 import fs from 'fs';
 import path from 'path';
 const { initMathBattleGame } = require('./math-battle.js');
+const { GameProgress } = require('../../shared/game-progress/game-progress.js');
 
 const html = fs.readFileSync(path.resolve(__dirname, '../../ages-7-8.html'), 'utf8');
 
@@ -40,5 +41,64 @@ describe('Math Battle Game', () => {
       'せいかい！モンスターに１のダメージ！',
       'ざんねん、こうげきがはずれた！もういちど！'
     ]).toContain(message);
+  });
+});
+
+describe('Math Battle Game: 学習きろく', () => {
+  let progress;
+
+  const solveCurrentProblem = () => {
+    const [a, op, b] = document.getElementById('problem-text').textContent.match(/(\d+) ([+-]) (\d+)/).slice(1);
+    return op === '+' ? Number(a) + Number(b) : Number(a) - Number(b);
+  };
+
+  const submit = (value) => {
+    document.getElementById('answer-input').value = String(value);
+    document.getElementById('submit-answer-btn').click();
+  };
+
+  const monsterHp = () => Number(document.getElementById('hp-text').textContent.match(/HP: (\d+)/)[1]);
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    localStorage.clear();
+    progress = new GameProgress();
+    globalThis.gameProgress = progress;
+    document.body.innerHTML = html;
+    initMathBattleGame();
+  });
+
+  afterEach(() => {
+    // 前のテストのセッションが pagehide で別テストの記録に混ざらないよう、先に吐き出す
+    window.dispatchEvent(new Event('pagehide'));
+    vi.clearAllTimers();
+    vi.useRealTimers();
+    delete globalThis.gameProgress;
+  });
+
+  test('モンスターをやっつけると、その戦いの正答数・回答数が 1 セッションとして保存される', () => {
+    const hp = monsterHp();
+    submit(solveCurrentProblem() + 100); // まちがい 1 回
+    for (let i = 0; i < hp; i++) {
+      submit(solveCurrentProblem());
+    }
+
+    expect(progress.getStats('math-battle')).toMatchObject({ plays: 1, correct: hp, total: hp + 1 });
+    expect(JSON.parse(localStorage.getItem('playful-learning-game-progress')).games['math-battle'].plays).toBe(1);
+  });
+
+  test('倒す前や、数字が空の送信では保存されない', () => {
+    submit('');
+    submit(solveCurrentProblem());
+    if (monsterHp() > 0) {
+      expect(progress.getStats('math-battle')).toBeNull();
+    }
+  });
+
+  test('gameProgress が読み込まれていないページでもゲームは動く', () => {
+    delete globalThis.gameProgress;
+    document.body.innerHTML = html;
+    initMathBattleGame();
+    expect(() => submit(solveCurrentProblem())).not.toThrow();
   });
 });

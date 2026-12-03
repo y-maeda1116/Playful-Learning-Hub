@@ -4,6 +4,7 @@
  */
 
 const { KanjiPuzzle } = require('./kanji-puzzle.js');
+const { GameProgress } = require('../../shared/game-progress/game-progress.js');
 
 describe('KanjiPuzzle', () => {
     let container;
@@ -246,5 +247,61 @@ describe('KanjiPuzzle', () => {
             expect(puzzle.isGameActive).toBe(false);
             expect(container.querySelector('.kanji-puzzle-header')).toBeNull();
         });
+    });
+});
+
+describe('KanjiPuzzle: 学習きろく', () => {
+    let container;
+    let progress;
+    let puzzle;
+
+    const answer = (isCorrect) => {
+        const { answer: correctAnswer } = puzzle.currentProblem;
+        const selected = isCorrect ? correctAnswer : `${correctAnswer}-x`;
+        puzzle.checkAnswer(selected, document.createElement('button'));
+        vi.advanceTimersByTime(1500); // 次の問題へ
+    };
+
+    beforeEach(() => {
+        vi.useFakeTimers();
+        localStorage.clear();
+        progress = new GameProgress();
+        globalThis.gameProgress = progress;
+        container = document.createElement('div');
+        document.body.appendChild(container);
+    });
+
+    afterEach(() => {
+        puzzle.destroy();
+        // 前のテストのセッションが pagehide で別テストの記録に混ざらないよう、先に吐き出す
+        window.dispatchEvent(new Event('pagehide'));
+        vi.clearAllTimers();
+        vi.useRealTimers();
+        delete globalThis.gameProgress;
+        document.body.removeChild(container);
+    });
+
+    test('5 問ごとに正答数・回答数が 1 セッションとして保存される', () => {
+        puzzle = new KanjiPuzzle(container);
+        [true, true, false, true].forEach(answer);
+        expect(progress.getStats('kanji-puzzle')).toBeNull();
+
+        answer(true);
+        expect(progress.getStats('kanji-puzzle')).toMatchObject({ plays: 1, correct: 4, total: 5 });
+    });
+
+    test('destroy すると、たまっている回答が保存される', () => {
+        puzzle = new KanjiPuzzle(container);
+        answer(true);
+        answer(false);
+        puzzle.destroy();
+        expect(progress.getStats('kanji-puzzle')).toMatchObject({ plays: 1, correct: 1, total: 2 });
+    });
+
+    test('gameProgress が読み込まれていないページでもゲームは動く', () => {
+        delete globalThis.gameProgress;
+        puzzle = new KanjiPuzzle(container);
+        expect(() => answer(true)).not.toThrow();
+        expect(puzzle.score).toBe(1);
     });
 });
