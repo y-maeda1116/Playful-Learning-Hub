@@ -6,7 +6,13 @@
  * containers. All dynamic content is created via DOM APIs (textContent, createElement).
  */
 
-const { kanjiData, kanjiCompositions } = require('../../shared/kanji-data/kanji-data.js');
+// ブラウザには require が存在しないため、Node/vitest では require で、
+// ブラウザでは kanji-data.js が公開する window グローバル経由で参照する (#40)。
+// ここで const { kanjiData } = ... と再宣言すると、kanji-data.js の
+// グローバル束縛と衝突してブラウザで SyntaxError になるため避ける。
+const kanjiDataModule = (typeof module !== 'undefined' && module.exports)
+    ? require('../../shared/kanji-data/kanji-data.js')
+    : { kanjiData: window.kanjiData, kanjiCompositions: window.kanjiCompositions };
 
 class KanjiPuzzle {
     constructor(container, options = {}) {
@@ -25,8 +31,8 @@ class KanjiPuzzle {
             '11-12': { grades: [4, 5, 6], choicesCount: 4, types: ['reading', 'composition'] },
         };
 
-        this.kanjiDatabase = kanjiData;
-        this.compositions = kanjiCompositions;
+        this.kanjiDatabase = kanjiDataModule.kanjiData;
+        this.compositions = kanjiDataModule.kanjiCompositions;
         this.correctThreshold = 5;
 
         this.initializeGame();

@@ -176,6 +176,12 @@ const kanjiCompositions = [
     { left: '雨', right: '雲', result: '曇', hint: 'くもり' },
 ];
 
+// ブラウザ環境向けのグローバル公開
+if (typeof window !== 'undefined') {
+    window.kanjiData = kanjiData;
+    window.kanjiCompositions = kanjiCompositions;
+}
+
 // エクスポート
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = { kanjiData, kanjiCompositions };
