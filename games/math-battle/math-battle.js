@@ -16,6 +16,8 @@ function initMathBattleGame() {
     let monsterHP = 0;
     let maxMonsterHP = 0;
     let currentProblem = null;
+    // せいかい後、次の問題／モンスターが出るまで回答を受け付けない（同じ問題を何度も記録しない）
+    let transitioning = false;
 
     function startGame() {
         gameContainer.innerHTML = `
@@ -56,6 +58,7 @@ function initMathBattleGame() {
     }
 
     function askNewQuestion() {
+        transitioning = false;
         let num1 = Math.floor(Math.random() * 20) + 1;
         let num2 = Math.floor(Math.random() * 20) + 1;
         const operator = Math.random() > 0.5 ? '+' : '-';
@@ -84,6 +87,7 @@ function initMathBattleGame() {
     }
 
     function checkAnswer() {
+        if (transitioning) return;
         const answerInput = document.getElementById('answer-input');
         const playerAnswer = parseInt(answerInput.value, 10);
         const battleMessageEl = document.getElementById('battle-message');
@@ -97,6 +101,7 @@ function initMathBattleGame() {
         progress.answer(isCorrect);
 
         if (isCorrect) {
+            transitioning = true;
             battleMessageEl.textContent = 'せいかい！モンスターに１のダメージ！';
             monsterHP--;
 

@@ -30,6 +30,8 @@ function initMultiplicationBattle() {
     let maxMonsterHP = 0;
     let currentProblem = null;
     let totalCorrect = 0;
+    // せいかい後、次の問題／モンスターが出るまで回答を受け付けない（同じ問題を何度も記録しない）
+    let transitioning = false;
 
     function buildUI() {
         gameContainer.textContent = '';
@@ -121,6 +123,7 @@ function initMultiplicationBattle() {
     }
 
     function askNewQuestion() {
+        transitioning = false;
         const stage = stages[currentStage];
         const table = stage.tables[Math.floor(Math.random() * stage.tables.length)];
         const multiplier = Math.floor(Math.random() * 9) + 1;
@@ -147,6 +150,7 @@ function initMultiplicationBattle() {
     }
 
     function checkAnswer() {
+        if (transitioning) return;
         const answerInput = document.getElementById('kuku-answer-input');
         const playerAnswer = parseInt(answerInput.value, 10);
         const messageEl = document.getElementById('kuku-battle-message');
@@ -160,6 +164,7 @@ function initMultiplicationBattle() {
         progress.answer(isCorrect);
 
         if (isCorrect) {
+            transitioning = true;
             totalCorrect++;
             messageEl.textContent = 'せいかい！モンスターに１のダメージ！ ⚔️';
             monsterHP--;

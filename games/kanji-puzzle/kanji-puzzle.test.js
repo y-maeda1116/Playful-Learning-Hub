@@ -290,6 +290,25 @@ describe('KanjiPuzzle: 学習きろく', () => {
         expect(progress.getStats('kanji-puzzle')).toMatchObject({ plays: 1, correct: 4, total: 5 });
     });
 
+    test('フィードバック表示中の連打は 1 回しか記録されない', () => {
+        puzzle = new KanjiPuzzle(container);
+        const { answer: correctAnswer } = puzzle.currentProblem;
+        puzzle.checkAnswer(correctAnswer, document.createElement('button'));
+        puzzle.checkAnswer(correctAnswer, document.createElement('button'));
+        puzzle.checkAnswer(correctAnswer, document.createElement('button'));
+        puzzle.destroy();
+        expect(progress.getStats('kanji-puzzle')).toMatchObject({ plays: 1, correct: 1, total: 1 });
+        expect(puzzle.getProgress().totalQuestions).toBe(1);
+    });
+
+    test('destroy すると pagehide / visibilitychange のリスナーも解除される', () => {
+        puzzle = new KanjiPuzzle(container);
+        const removeWindow = vi.spyOn(window, 'removeEventListener');
+        puzzle.destroy();
+        expect(removeWindow).toHaveBeenCalledWith('pagehide', expect.any(Function));
+        removeWindow.mockRestore();
+    });
+
     test('destroy すると、たまっている回答が保存される', () => {
         puzzle = new KanjiPuzzle(container);
         answer(true);

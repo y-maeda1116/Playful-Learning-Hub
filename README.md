@@ -60,6 +60,11 @@ Progress is saved in the browser (`localStorage`) in two separate ways. Nothing 
 | `shared/progress-tracker/` + `shared/progress-integration/` (per-character stats, badges, gamification) | Hiragana/Katakana learning (`games/hiragana-learning/`), on `ages-3-4.html` and `ages-5-6.html` | The learning summary on those pages |
 | `shared/game-progress/` (play count and correct/total answers per game) | Math Battle (`math-battle`), Multiplication Battle (`multiplication-battle`), Kanji Puzzle (`kanji-puzzle`), Clock Game (`clock-game`) | "学習きろく" panel on `ages-5-6.html` (clock), `ages-7-8.html`, `ages-9-10.html`, and `ages-11-12.html` |
 
+Known limitations:
+
+*   `ages-3-4.html` and `ages-5-6.html` create the Hiragana game without a `progressTracker` option and `ProgressIntegration` cannot attach to it (the game has no `on` method), so Hiragana/Katakana answers are not recorded on those pages yet. The first row of the table above describes the intended integration.
+*   `games/kanji-puzzle/kanji-puzzle.js` calls `require` at load time, so it does not run in the browser until the browser fix in PR #42 is merged. Recording for Kanji Puzzle takes effect after that.
+
 All other games do not record progress yet. `games/emotion-game/` only references the shared modules in a comment and does not use them.
 
 To record progress from another game, create a session and report answers (`gameProgress` is provided by `shared/game-progress/game-progress.js`; load that script before the game script):
