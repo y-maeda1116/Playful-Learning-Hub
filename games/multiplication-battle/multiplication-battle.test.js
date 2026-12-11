@@ -123,9 +123,29 @@ describe('initMultiplicationBattle: 学習きろく', () => {
         submit(solveCurrentProblem() + 1); // まちがい 1 回
         for (let i = 0; i < hp; i++) {
             submit(solveCurrentProblem());
+            vi.advanceTimersByTime(1500); // 次の問題が出るまで待つ
         }
 
         expect(progress.getStats('multiplication-battle')).toMatchObject({ plays: 1, correct: hp, total: hp + 1 });
+    });
+
+    test('せいかい後、次の問題が出る前の連続送信は 1 回しか記録されない', () => {
+        submit(solveCurrentProblem());
+        submit(solveCurrentProblem());
+        submit(solveCurrentProblem());
+        vi.advanceTimersByTime(1500);
+        window.dispatchEvent(new Event('pagehide'));
+        expect(progress.getStats('multiplication-battle')).toMatchObject({ plays: 1, total: 1 });
+    });
+
+    test('モンスターをやっつけた後、次のモンスターが出る前の送信は記録されない', () => {
+        const hp = monsterHp();
+        for (let i = 0; i < hp; i++) {
+            submit(solveCurrentProblem());
+            if (i < hp - 1) vi.advanceTimersByTime(1500);
+        }
+        submit(solveCurrentProblem()); // 倒した直後（出現待ち）の送信
+        expect(progress.getStats('multiplication-battle')).toMatchObject({ plays: 1, correct: hp, total: hp });
     });
 
     test('倒す前は保存されない', () => {

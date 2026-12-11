@@ -12,6 +12,8 @@ function initClockGame() {
     let score = 0;
     let totalQuestions = 0;
     let correctInLevel = 0;
+    // 1 ラウンド 1 回答。フィードバック表示中の連打を記録しない
+    let roundAnswered = false;
 
     // 学習きろく（shared/game-progress）。未読み込みのページでも動くようにダミーで代替する
     // 1 セッション = 5 問（途中でページを離れた分も自動で記録される）
@@ -163,6 +165,7 @@ function initClockGame() {
     }
 
     function setupNewRound() {
+        roundAnswered = false;
         const feedbackEl = document.getElementById('clock-feedback');
         feedbackEl.textContent = '';
 
@@ -201,6 +204,8 @@ function initClockGame() {
     }
 
     function checkAnswer(selected, buttonElement) {
+        if (roundAnswered) return;
+        roundAnswered = true;
         totalQuestions++;
         const correctTime = formatTime(currentAnswer.hours, currentAnswer.minutes);
         const feedbackEl = document.getElementById('clock-feedback');

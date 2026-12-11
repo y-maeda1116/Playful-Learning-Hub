@@ -24,12 +24,14 @@ class KanjiPuzzle {
         this.correctInLevel = 0;
         this.isGameActive = false;
         this.currentProblem = null;
+        // 1 ラウンド 1 回答。フィードバック表示中の連打を記録しない
+        this.roundAnswered = false;
 
         // 学習きろく（shared/game-progress）。未読み込みのページでも動くようにダミーで代替する
         // 1 セッション = 5 問（途中でページを離れた分も自動で記録される）
         this.progress = (typeof gameProgress !== 'undefined')
             ? gameProgress.createSession('kanji-puzzle', { flushEvery: 5 })
-            : { answer() {}, flush() {} };
+            : { answer() {}, flush() {}, dispose() {} };
 
         this.difficultySettings = {
             '7-8':   { grades: [1, 2], choicesCount: 4, types: ['reading'] },
@@ -114,6 +116,7 @@ class KanjiPuzzle {
     startNewRound() {
         if (!this.isGameActive) return;
 
+        this.roundAnswered = false;
         this.feedbackArea.textContent = '';
         const settings = this.difficultySettings[this.ageGroup];
         const type = settings.types[Math.floor(Math.random() * settings.types.length)];
@@ -232,7 +235,8 @@ class KanjiPuzzle {
     }
 
     checkAnswer(selected, buttonElement) {
-        if (!this.isGameActive || !this.currentProblem) return;
+        if (!this.isGameActive || !this.currentProblem || this.roundAnswered) return;
+        this.roundAnswered = true;
 
         this.totalQuestions++;
         const isCorrect = selected === this.currentProblem.answer;
@@ -294,6 +298,7 @@ class KanjiPuzzle {
 
     destroy() {
         this.progress.flush();
+        this.progress.dispose();
         this.isGameActive = false;
         if (this.container) {
             this.clearContainer(this.container);

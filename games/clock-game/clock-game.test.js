@@ -112,6 +112,15 @@ describe('initClockGame: 学習きろく', () => {
         expect(progress.getStats('clock-game').plays).toBe(1);
     });
 
+    test('フィードバック表示中の連打は 1 回しか記録されない', () => {
+        const buttons = document.querySelectorAll('.clock-choice-btn');
+        buttons[0].click();
+        buttons[1].click();
+        buttons[2].click();
+        window.dispatchEvent(new Event('pagehide'));
+        expect(progress.getStats('clock-game')).toMatchObject({ plays: 1, total: 1 });
+    });
+
     test('途中でページを離れても、それまでの回答が保存される', () => {
         const correct = answerOnce() ? 1 : 0;
         window.dispatchEvent(new Event('pagehide'));

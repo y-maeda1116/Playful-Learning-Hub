@@ -116,6 +116,37 @@ describe('GameProgress', () => {
         });
     });
 
+    test('読み込みはできるが書き込みに失敗する場合、メモリ上の結果が最新として読まれ、累積される', () => {
+        const data = new Map();
+        const readOnly = {
+            getItem: (k) => (data.has(k) ? data.get(k) : null),
+            setItem() { throw new Error('QuotaExceededError'); },
+        };
+        const p = new GameProgress({ storage: readOnly });
+        p.recordSession('math-battle', { correct: 1, total: 2 });
+        expect(p.getStats('math-battle')).toMatchObject({ plays: 1, correct: 1, total: 2 });
+        p.recordSession('math-battle', { correct: 2, total: 3 });
+        expect(p.getStats('math-battle')).toMatchObject({ plays: 2, correct: 3, total: 5 });
+    });
+
+    test('書き込みが復旧したら保存先に書き戻し、メモリ上のデータは使わなくなる', () => {
+        const data = new Map();
+        let failWrites = true;
+        const flaky = {
+            getItem: (k) => (data.has(k) ? data.get(k) : null),
+            setItem: (k, v) => {
+                if (failWrites) throw new Error('QuotaExceededError');
+                data.set(k, v);
+            },
+        };
+        const p = new GameProgress({ storage: flaky });
+        p.recordSession('math-battle', { correct: 1, total: 1 });
+        failWrites = false;
+        p.recordSession('math-battle', { correct: 1, total: 1 });
+        expect(JSON.parse(data.get(p.storageKey)).games['math-battle'].plays).toBe(2);
+        expect(p.getStats('math-battle')).toMatchObject({ plays: 2 });
+    });
+
     describe('createSession', () => {
         const sessions = [];
         afterEach(() => {

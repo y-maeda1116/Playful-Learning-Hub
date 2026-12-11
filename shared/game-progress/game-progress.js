@@ -51,6 +51,8 @@
         }
 
         readRaw() {
+            // 書き込みに失敗してメモリに退避した後は、メモリ上のデータが最新（保存先の古いデータは使わない）
+            if (this.memoryRaw !== null) return this.memoryRaw;
             const storage = this.getStorage();
             if (storage) {
                 try {
@@ -67,6 +69,7 @@
             if (storage) {
                 try {
                     storage.setItem(this.storageKey, raw);
+                    this.memoryRaw = null;
                     return;
                 } catch (error) {
                     // 容量超過・プライベートモードなどはメモリ上に保持する
