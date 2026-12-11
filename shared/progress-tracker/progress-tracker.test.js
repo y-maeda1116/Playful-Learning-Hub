@@ -377,6 +377,53 @@ describe('ProgressTracker', () => {
         });
     });
 
+    describe('連続学習日数', () => {
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        const playAt = (date) => {
+            vi.setSystemTime(date);
+            tracker.startSession('3-4', 'hiragana');
+            tracker.endSession();
+            return tracker.loadProgress();
+        };
+
+        test('初回の学習で 1 日になる', () => {
+            vi.useFakeTimers();
+            expect(playAt(new Date(2026, 5, 1, 10, 0)).consecutiveDays).toBe(1);
+        });
+
+        test('7 日続けて学習すると 7 日になり、week-streak バッジがもらえる', () => {
+            vi.useFakeTimers();
+            let progress;
+            for (let d = 1; d <= 7; d++) {
+                progress = playAt(new Date(2026, 5, d, 10, 0));
+            }
+            expect(progress.consecutiveDays).toBe(7);
+            expect(progress.badges).toContain('week-streak');
+        });
+
+        test('同じ日に何回学習しても変わらない', () => {
+            vi.useFakeTimers();
+            playAt(new Date(2026, 5, 1, 9, 0));
+            expect(playAt(new Date(2026, 5, 1, 18, 0)).consecutiveDays).toBe(1);
+        });
+
+        test('夜に学習した翌朝も、連続した日として数える（24 時間たっていなくても）', () => {
+            vi.useFakeTimers();
+            playAt(new Date(2026, 5, 1, 21, 0));
+            expect(playAt(new Date(2026, 5, 2, 7, 0)).consecutiveDays).toBe(2);
+        });
+
+        test('1 日あくと 1 に戻る（48 時間たっていなくても）', () => {
+            vi.useFakeTimers();
+            playAt(new Date(2026, 5, 1, 9, 0));
+            playAt(new Date(2026, 5, 2, 9, 0));
+            expect(playAt(new Date(2026, 5, 4, 7, 0)).consecutiveDays).toBe(1);
+        });
+    });
+
     describe('リセット', () => {
         test('進捗データがリセットされる', () => {
             tracker.startSession('3-4', 'hiragana');

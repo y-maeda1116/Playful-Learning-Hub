@@ -220,11 +220,12 @@ class ProgressTracker {
             // 総プレイ時間を更新
             progress.totalPlayTime += this.currentSession.playTime;
             
-            // 最終プレイ日を更新
-            progress.lastPlayed = new Date().toISOString();
+            // 連続学習日数を更新（前回の最終プレイ日と比べるので、最終プレイ日の更新より先に行う）
+            const now = new Date();
+            this.updateConsecutiveDays(progress, now);
             
-            // 連続学習日数を更新
-            this.updateConsecutiveDays(progress);
+            // 最終プレイ日を更新
+            progress.lastPlayed = now.toISOString();
             
             // バッジの確認と付与
             this.checkAndAwardBadges(progress);
@@ -242,23 +243,27 @@ class ProgressTracker {
     /**
      * 連続学習日数を更新
      */
-    updateConsecutiveDays(progress) {
-        const today = new Date();
+    updateConsecutiveDays(progress, now = new Date()) {
         const lastPlayed = progress.lastPlayed ? new Date(progress.lastPlayed) : null;
         
-        if (!lastPlayed) {
+        if (!lastPlayed || Number.isNaN(lastPlayed.getTime())) {
             progress.consecutiveDays = 1;
             return;
         }
         
-        const daysDiff = Math.floor((today - lastPlayed) / (1000 * 60 * 60 * 24));
+        // 暦日（ローカル時刻の日付）の差。24 時間単位で数えると、
+        // 夜に遊んだ翌朝が 0 日、朝に遊んだ翌々日の早朝が 1 日になってしまう
+        const dayNumber = (d) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / (1000 * 60 * 60 * 24);
+        const daysDiff = dayNumber(now) - dayNumber(lastPlayed);
+        // 以前の不具合で 0 のまま保存されているデータは、1 として扱う
+        const current = Math.max(progress.consecutiveDays || 0, 1);
         
         if (daysDiff === 1) {
             // 昨日プレイしていた場合、連続日数を増加
-            progress.consecutiveDays++;
-        } else if (daysDiff === 0) {
-            // 今日既にプレイしている場合、連続日数は維持
-            // 何もしない
+            progress.consecutiveDays = current + 1;
+        } else if (daysDiff <= 0) {
+            // 今日既にプレイしている場合（時計が戻った場合も含む）、連続日数は維持
+            progress.consecutiveDays = current;
         } else {
             // 1日以上空いている場合、連続日数をリセット
             progress.consecutiveDays = 1;
