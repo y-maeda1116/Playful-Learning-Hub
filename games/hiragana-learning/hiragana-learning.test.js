@@ -172,4 +172,50 @@ describe('HiraganaLearningGame', () => {
             expect(game.characters.every(char => char.type === 'katakana')).toBe(true);
         });
     });
+
+    describe('文字習得スタンプ', () => {
+        // ProgressTracker と BadgeSystem の最小限のモック（awardStamp は progress.stamps に記録する）
+        const setup = (progress) => {
+            const progressTracker = {
+                loadProgress: () => progress,
+                saveProgressData: () => {},
+            };
+            const badgeSystem = {
+                awardStamp: vi.fn((id, context) => {
+                    progress.stamps = progress.stamps || [];
+                    progress.stamps.push({ id, context });
+                }),
+            };
+            const game = new HiraganaLearningGame('3-4', mockContainer, { progressTracker });
+            game.badgeSystem = badgeSystem;
+            return { game, badgeSystem };
+        };
+        const todayStats = (type = 'hiragana') => ({ type, masteryLevel: 90, lastAttemptDate: new Date().toISOString() });
+
+        test('同じ日にセッションを何度終えても、同じ文字には 1 回だけ付く', () => {
+            const progress = { masteredCharacters: ['あ'], characterStats: { 'あ': todayStats() }, stamps: [] };
+            const { game, badgeSystem } = setup(progress);
+
+            game.checkNewCharacterMastery();
+            game.checkNewCharacterMastery();
+            game.checkNewCharacterMastery();
+
+            expect(badgeSystem.awardStamp).toHaveBeenCalledTimes(1);
+            expect(badgeSystem.awardStamp).toHaveBeenCalledWith('character-mastered', expect.objectContaining({ character: 'あ' }));
+        });
+
+        test('前にスタンプを付けた文字は、今日また答えても付かない。新しく習得した文字には付く', () => {
+            const progress = {
+                masteredCharacters: ['あ', 'い'],
+                characterStats: { 'あ': todayStats(), 'い': todayStats() },
+                stamps: [{ id: 'character-mastered', context: { character: 'あ', mode: 'hiragana' } }],
+            };
+            const { game, badgeSystem } = setup(progress);
+
+            game.checkNewCharacterMastery();
+
+            expect(badgeSystem.awardStamp).toHaveBeenCalledTimes(1);
+            expect(badgeSystem.awardStamp).toHaveBeenCalledWith('character-mastered', expect.objectContaining({ character: 'い' }));
+        });
+    });
 });
