@@ -177,6 +177,9 @@ class ProgressTracker {
         // 苦手文字の判定（正答率50%未満かつ5回以上試行）
         if (stats.accuracy < 50 && stats.totalAttempts >= 5 && !progress.weakCharacters.includes(charId)) {
             progress.weakCharacters.push(charId);
+            // 習得済み文字リストから削除（習得したあとにまちがいが続いた場合。
+            // 習得文字と苦手文字の両方に入らないようにする）
+            progress.masteredCharacters = progress.masteredCharacters.filter(id => id !== charId);
         }
         
         // 進捗データを保存

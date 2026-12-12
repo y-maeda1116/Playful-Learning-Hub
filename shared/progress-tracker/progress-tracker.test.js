@@ -295,6 +295,33 @@ describe('ProgressTracker', () => {
             expect(progress.masteredCharacters).toContain('さ');
             expect(progress.weakCharacters).not.toContain('さ');
         });
+
+        test('習得したあとに苦手になったら、習得文字から外れる（両方には入らない）', () => {
+            const character = { id: 'た', type: 'hiragana', romaji: 'ta' };
+
+            // 8 回連続正解で習得（正答率 100%・連続 8・試行 8 → 習得レベル 84）
+            for (let i = 0; i < 8; i++) {
+                tracker.recordAttempt(character, true, 1000);
+            }
+            expect(tracker.loadProgress().masteredCharacters).toContain('た');
+
+            // 9 回まちがえて正答率 47%（8/17）→ 苦手
+            for (let i = 0; i < 9; i++) {
+                tracker.recordAttempt(character, false, 3000);
+            }
+
+            const progress = tracker.loadProgress();
+            expect(progress.weakCharacters).toContain('た');
+            expect(progress.masteredCharacters).not.toContain('た');
+
+            // また習得すれば、習得文字に戻り、苦手から外れる
+            for (let i = 0; i < 40; i++) {
+                tracker.recordAttempt(character, true, 1000);
+            }
+            const after = tracker.loadProgress();
+            expect(after.masteredCharacters).toContain('た');
+            expect(after.weakCharacters).not.toContain('た');
+        });
     });
 
     describe('進捗レポート', () => {
