@@ -968,8 +968,16 @@ class HiraganaLearningGame {
         const progress = this.progressTracker.loadProgress();
         if (!progress) return;
         
+        // すでに「文字習得」スタンプを付けた文字（同じ文字に 2 回付けない）
+        const alreadyStamped = new Set(
+            (progress.stamps || [])
+                .filter(stamp => stamp.id === 'character-mastered' && stamp.context)
+                .map(stamp => stamp.context.character)
+        );
+        
         // 今回のセッションで新しく習得した文字があるかチェック
         const recentlyMastered = progress.masteredCharacters.filter(charId => {
+            if (alreadyStamped.has(charId)) return false;
             const stats = progress.characterStats[charId];
             if (!stats) return false;
             
