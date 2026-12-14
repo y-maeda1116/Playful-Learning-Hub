@@ -1,0 +1,174 @@
+// @ts-check
+const { test, expect } = require('./helpers');
+
+test('どうぶつのなきごえクイズ: まちがいと正解でメッセージが変わり、次の問題に進む', async ({
+  page,
+  pageErrors,
+}) => {
+  await page.goto('/ages-1-2.html');
+  const quiz = page.locator('#animal-sounds-quiz');
+  const choices = quiz.locator('.animal-choice');
+  const message = quiz.locator('#result-message');
+  await expect(choices).toHaveCount(4);
+
+  // 音のボタンは、いまは「ここに鳴き声が流れます」のお知らせを出す
+  page.once('dialog', (d) => d.accept());
+  await quiz.locator('#play-sound-button').click();
+
+  // 正解は出題ごとにランダムなので、順に押して確かめる
+  let wrong = 0;
+  for (let i = 0; i < 4; i++) {
+    await choices.nth(i).click();
+    const text = await message.textContent();
+    if (text === 'せいかい！ 🎉') break;
+    expect(text).toBe('ちがうよ。もういっかい！');
+    wrong++;
+  }
+  expect(wrong).toBeLessThan(4);
+  await expect(message).toHaveText('せいかい！ 🎉');
+  // 2 秒後に次の問題になり、メッセージが消える
+  await expect(message).toHaveText('', { timeout: 5000 });
+  await expect(choices).toHaveCount(4);
+  expect(pageErrors).toEqual([]);
+});
+
+test('ひらがな学習: 正解するとスコアが増え、まちがえると読み方を教えてくれる', async ({
+  page,
+  pageErrors,
+}) => {
+  await page.goto('/ages-3-4.html');
+  await page.locator('#hiragana-game-btn').click();
+  const game = page.locator('#hiragana-game-container');
+  const score = game.locator('.score-value');
+  const display = game.locator('.character-display');
+  const feedback = game.locator('.feedback-message');
+  const next = game.locator('.next-button');
+  await game.locator('.start-button').click();
+
+  // 正解: 表示された文字と同じ文字の選択肢
+  const char = (await display.textContent())?.trim();
+  expect(char).toMatch(/^[ぁ-ん]$/);
+  await expect(game.locator('.choice-button')).toHaveCount(3);
+  await game.locator(`.choice-button[data-character-id="${char}"]`).click();
+  await expect(score).toHaveText('1');
+  await expect(feedback).toBeVisible();
+  // 押したあとは選び直せない
+  await expect(game.locator('.choice-button').first()).toBeDisabled();
+
+  // 次の問題へ（ボタンは脈打つアニメーションで止まらないので、クリックを直接送る）
+  await expect(next).toBeEnabled();
+  await next.dispatchEvent('click');
+  await expect(feedback).toBeHidden();
+
+  // まちがい: 表示された文字と違う選択肢
+  const char2 = (await display.textContent())?.trim();
+  await game.locator(`.choice-button:not([data-character-id="${char2}"])`).first().click();
+  await expect(feedback).toContainText(`「${char2}」は`);
+  await expect(score).toHaveText('1');
+  expect(pageErrors).toEqual([]);
+});
+
+/** なぞりあそびのキャンバス（viewBox 300×300）上の点を、画面の座標に直す */
+async function canvasPoint(page, x, y) {
+  const box = await page.locator('#tracing-game .tracing-canvas').boundingBox();
+  if (!box) throw new Error('キャンバスが見えない');
+  const size = Math.min(box.width, box.height);
+  const left = box.x + (box.width - size) / 2;
+  const top = box.y + (box.height - size) / 2;
+  return { x: left + (x / 300) * size, y: top + (y / 300) * size };
+}
+
+test('なぞりあそび: 点線をなぞると「よくできました」、はずれると「もういっかい」', async ({
+  page,
+  pageErrors,
+}) => {
+  await page.goto('/ages-3-4.html');
+  await page.locator('#tracing-game-btn').click();
+  const game = page.locator('#tracing-game');
+  const feedback = game.locator('.tracing-feedback');
+  await expect(game.locator('.tracing-shape-name')).toHaveText('まる');
+  // キャンバスは画面の下のほうにあるので、見える位置までスクロールしてから座標を取る
+  await game.locator('.tracing-canvas').scrollIntoViewIfNeeded();
+
+  // まる（中心 150,150 半径 100）を 1 周なぞる
+  const start = await canvasPoint(page, 250, 150);
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  for (let i = 1; i <= 60; i++) {
+    const a = (2 * Math.PI * i) / 60;
+    const p = await canvasPoint(page, 150 + 100 * Math.cos(a), 150 + 100 * Math.sin(a));
+    await page.mouse.move(p.x, p.y);
+  }
+  await page.mouse.up();
+  await expect(feedback).toHaveText(/^よくできました！ \(\d+%\)$/);
+
+  // やりなおして、まんなかに小さく描く
+  await game.getByRole('button', { name: 'やりなおし' }).click();
+  await expect(feedback).not.toHaveText(/よくできました/);
+  const a = await canvasPoint(page, 140, 140);
+  const b = await canvasPoint(page, 160, 160);
+  await page.mouse.move(a.x, a.y);
+  await page.mouse.down();
+  await page.mouse.move(b.x, b.y, { steps: 5 });
+  await page.mouse.up();
+  await expect(feedback).toHaveText(/^もういっかい！ \(\d+%\)$/);
+
+  // つぎの形へ
+  await game.getByRole('button', { name: 'つぎ' }).click();
+  await expect(game.locator('.tracing-shape-name')).toHaveText('まっすぐ');
+  expect(pageErrors).toEqual([]);
+});
+
+test('九九バトル: 正解でモンスターの HP が減り、やっつけると次のモンスターが出る', async ({
+  page,
+  pageErrors,
+}) => {
+  // 正解のあと、次の問題は 1.5 秒後・次のモンスターは 2 秒後に出る。時計を進めて待つ
+  await page.clock.install();
+  await page.goto('/ages-7-8.html');
+  await page.locator('#kuku-battle-btn').click();
+  const game = page.locator('#multiplication-battle-game');
+  const problem = game.locator('#kuku-problem-text');
+  const input = game.locator('#kuku-answer-input');
+  const message = game.locator('#kuku-battle-message');
+  const hp = game.locator('#kuku-hp-text');
+  await expect(game.locator('#kuku-stage')).toHaveText('ステージ: にさんぐく');
+  await expect(hp).toHaveText('HP: 2 / 2');
+
+  /** 画面の問題「a × b = ?」の答え */
+  const answer = async () => {
+    const m = (await problem.textContent())?.match(/^(\d) × (\d) = \?$/);
+    if (!m) throw new Error(`問題の形がちがう: ${await problem.textContent()}`);
+    return Number(m[1]) * Number(m[2]);
+  };
+
+  // からのまま → すうじを入れてね
+  // このページはゲームを切り替えても aria-hidden="true" が外れず、getByRole では見つからない
+  const attack = game.locator('button', { hasText: 'こうげき！' });
+  await attack.click();
+  await expect(message).toHaveText('すうじをいれてね！');
+
+  // まちがい → HP は減らない
+  await input.fill(String((await answer()) + 1));
+  await input.press('Enter');
+  await expect(message).toHaveText('ざんねん、こうげきがはずれた！もういちど！');
+  await expect(hp).toHaveText('HP: 2 / 2');
+
+  // 正解 → HP が 1 減り、次の問題になる
+  const before = await problem.textContent();
+  await input.fill(String(await answer()));
+  await input.press('Enter');
+  await expect(message).toHaveText('せいかい！モンスターに１のダメージ！ ⚔️');
+  await expect(hp).toHaveText('HP: 1 / 2');
+  expect(before).toBeTruthy();
+  await page.clock.runFor(1500);
+
+  // もう一度正解 → やっつけて、次のモンスターが出る
+  await input.fill(String(await answer()));
+  await attack.click();
+  await expect(message).toContainText('をやっつけた！ 🎉');
+  await page.clock.runFor(2000);
+  await expect(message).toContainText('があらわれた！');
+  await expect(hp).toHaveText('HP: 2 / 2');
+  expect(pageErrors).toEqual([]);
+});

@@ -12,6 +12,8 @@ module.exports = {
       '**/dist/**',
       '**/cypress/**',
       '**/.{idea,git,cache,output,temp}/**',
+      // Playwright の e2e テスト（npm run e2e で走らせる）
+      'e2e/**',
     ],
   },
 };
