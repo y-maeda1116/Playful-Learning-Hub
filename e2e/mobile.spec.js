@@ -5,10 +5,16 @@ const { test, expect, AGE_PAGES } = require('./helpers');
 for (const href of ['index.html', ...AGE_PAGES]) {
   test(`${href}: スマホ幅で横にはみ出さない`, async ({ page, pageErrors }) => {
     await page.goto(`/${href}`);
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    );
-    expect(overflow, '横スクロールが出ない').toBeLessThanOrEqual(0);
+    const { overflow, culprits } = await page.evaluate(() => {
+      const width = document.documentElement.clientWidth;
+      // はみ出している要素（失敗したときに原因が分かるように）
+      const culprits = [...document.querySelectorAll('body *')]
+        .filter((el) => el.getBoundingClientRect().right > width + 1)
+        .slice(0, 5)
+        .map((el) => `${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''}.${el.className}`);
+      return { overflow: document.documentElement.scrollWidth - width, culprits };
+    });
+    expect(overflow, `横スクロールが出ない（はみ出し: ${culprits.join(', ')}）`).toBeLessThanOrEqual(0);
     expect(pageErrors).toEqual([]);
   });
 }
