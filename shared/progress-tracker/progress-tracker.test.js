@@ -17,7 +17,8 @@ const localStorageMock = {
 };
 
 // globalThis.localStorage をモックで置き換え
-globalThis.localStorage = localStorageMock;
+// jsdom 31 以降は localStorage が getter のみなので defineProperty で差し替える
+Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: localStorageMock });
 
 describe('ProgressTracker', () => {
     let tracker;
