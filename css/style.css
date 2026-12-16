@@ -9,7 +9,7 @@ body {
 }
 
 header {
-    background-color: #4682b4; /* SteelBlue */
+    background-color: #3f7ab0; /* SteelBlue をやや濃くして白文字とのコントラスト 4.5:1 以上に */
     color: white;
     padding: 1rem 0;
 }
@@ -22,7 +22,7 @@ footer {
     margin-top: 2rem;
     padding: 1rem;
     font-size: 0.8rem;
-    color: #777;
+    color: #707070;
 }
 
 /* index.html: 年齢選択 */
