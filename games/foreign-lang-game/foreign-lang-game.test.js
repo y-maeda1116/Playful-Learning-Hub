@@ -13,12 +13,16 @@ describe('initForeignLangGame', () => {
         container.id = 'foreign-lang-game';
         document.body.appendChild(container);
         const store = {};
-        window.localStorage = {
-            getItem: (k) => (Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null),
-            setItem: (k, v) => { store[k] = String(v); },
-            removeItem: (k) => { delete store[k]; },
-            clear: () => { Object.keys(store).forEach(k => delete store[k]); },
-        };
+        // jsdom 31 以降は localStorage が getter のみなので defineProperty で差し替える
+        Object.defineProperty(window, 'localStorage', {
+            configurable: true,
+            value: {
+                getItem: (k) => (Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null),
+                setItem: (k, v) => { store[k] = String(v); },
+                removeItem: (k) => { delete store[k]; },
+                clear: () => { Object.keys(store).forEach(k => delete store[k]); },
+            },
+        });
     });
 
     afterEach(() => {

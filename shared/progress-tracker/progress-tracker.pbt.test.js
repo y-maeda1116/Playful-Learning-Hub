@@ -12,7 +12,8 @@ const { ProgressTracker } = require('./progress-tracker.js');
 
 // localStorage モック（progress-tracker.test.js と同じ理由で上書き）
 const storageStore = {};
-globalThis.localStorage = {
+// jsdom 31 以降は localStorage が getter のみなので defineProperty で差し替える
+const localStorageMock = {
     getItem: (key) => storageStore[key] ?? null,
     setItem: (key, value) => { storageStore[key] = String(value); },
     removeItem: (key) => { delete storageStore[key]; },
@@ -20,6 +21,7 @@ globalThis.localStorage = {
     get length() { return Object.keys(storageStore).length; },
     key: (i) => Object.keys(storageStore)[i] ?? null,
 };
+Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: localStorageMock });
 
 let seq = 0;
 const newTracker = () => new ProgressTracker({ storageKey: `pbt-progress-${seq++}`, userId: 'pbt' });
