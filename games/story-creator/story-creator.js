@@ -43,7 +43,7 @@ function initStoryCreator() {
         try {
             const data = window.localStorage.getItem(STORAGE_KEY);
             return data ? JSON.parse(data) : [];
-        } catch (e) {
+        } catch {
             return [];
         }
     }
@@ -51,7 +51,7 @@ function initStoryCreator() {
     function saveSaved(list) {
         try {
             window.localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
-        } catch (e) {
+        } catch {
             // 保存失敗は無視
         }
     }

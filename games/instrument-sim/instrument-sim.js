@@ -48,7 +48,7 @@ function initInstrumentSim() {
             if (typeof Ctor === 'function') {
                 try {
                     audioCtx = new Ctor();
-                } catch (e) {
+                } catch {
                     audioCtx = null;
                 }
             }
@@ -73,7 +73,7 @@ function initInstrumentSim() {
             gain.connect(ctx.destination);
             osc.start();
             osc.stop(ctx.currentTime + 0.4);
-        } catch (e) {
+        } catch {
             // 音声失敗は無視
         }
     }

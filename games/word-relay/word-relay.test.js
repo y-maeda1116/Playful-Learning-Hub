@@ -31,7 +31,7 @@ describe('initWordRelayGame', () => {
 
     test('コンテナが存在しない場合はエラーにならない', () => {
         expect(() => {
-            const mod = require('./word-relay-game.js');
+            require('./word-relay-game.js');
         }).toThrow(); // ファイルが存在しないのでエラー
         // 代わりに正しいモジュールでテスト
         const ghost = document.createElement('div');

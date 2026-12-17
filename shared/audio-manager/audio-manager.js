@@ -711,7 +711,7 @@ class AudioManager {
         
         // 少し遅れて励ましメッセージを再生
         if (playEncouragement) {
-            const encouragementPromise = new Promise(async (resolve) => {
+            const encouragementPromise = new Promise((resolve) => {
                 setTimeout(async () => {
                     await this.playEncouragementSound(ageGroup, isCorrect);
                     resolve();

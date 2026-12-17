@@ -346,8 +346,10 @@ class ProgressTracker {
      * 進捗データを保存
      */
     saveProgressData(progressData) {
+        // catch 節のフォールバックからも参照するため、try の外で宣言する
+        let dataString;
         try {
-            const dataString = JSON.stringify(progressData);
+            dataString = JSON.stringify(progressData);
             
             if (this.useSessionStorage) {
                 sessionStorage.setItem(this.storageKey, dataString);
@@ -360,7 +362,7 @@ class ProgressTracker {
             console.warn('Failed to save progress data:', error);
             
             // ローカルストレージが失敗した場合、セッションストレージにフォールバック
-            if (!this.useSessionStorage) {
+            if (!this.useSessionStorage && dataString !== undefined) {
                 try {
                     this.useSessionStorage = true;
                     sessionStorage.setItem(this.storageKey, dataString);

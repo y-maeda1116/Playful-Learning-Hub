@@ -78,7 +78,7 @@ class HiraganaLearningGame {
      * 年齢グループに応じた文字セットを取得
      */
     getCharacterSet() {
-        let characters = [];
+        let characters;
         
         try {
             // グローバル関数を直接使用（より互換性が高い）
@@ -578,7 +578,7 @@ class HiraganaLearningGame {
     displayChoices() {
         this.choicesContainer.innerHTML = '';
         
-        this.choices.forEach((character, index) => {
+        this.choices.forEach((character) => {
             const choiceButton = document.createElement('button');
             choiceButton.className = 'choice-button';
             choiceButton.textContent = character.romaji;
@@ -940,8 +940,6 @@ class HiraganaLearningGame {
         if (!this.badgeSystem) return;
         
         // 現在のセッションでの連続正解数を計算
-        let currentStreak = 0;
-        let maxStreak = 0;
         
         // 簡単な連続正解カウント（実際の実装では詳細な追跡が必要）
         if (this.score >= 5) {

@@ -30,7 +30,7 @@ function initSpeedGame() {
         const problemType = Math.floor(Math.random() * 3);
 
         let speed, time, distance;
-        let question = '';
+        let question;
         let answer, unit;
 
         if (problemType === 0) { // 道のりを求める

@@ -334,7 +334,7 @@ class WordFormationGame {
         let dummyChars = [];
         
         // 文字データから候補を取得
-        let characterPool = [];
+        let characterPool;
         if (typeof window !== 'undefined' && window.CharacterData) {
             const allChars = window.CharacterData.getCharacterSetForAge('5-6', this.mode);
             characterPool = allChars.map(char => char.id);
@@ -536,7 +536,7 @@ class WordFormationGame {
         }
         
         // 視覚的フィードバック
-        this.showWordResult(isCorrect, selectedWord);
+        this.showWordResult(isCorrect);
         
         // スコア更新
         if (isCorrect) {
@@ -562,7 +562,7 @@ class WordFormationGame {
     /**
      * 単語結果を表示（アニメーション付き）
      */
-    showWordResult(isCorrect, selectedWord) {
+    showWordResult(isCorrect) {
         const slots = this.wordDisplay.querySelectorAll('.word-slot');
         
         // 選択された文字をスロットに表示
@@ -865,7 +865,6 @@ class WordFormationGame {
      */
     updateInstructions() {
         const levelDescription = this.gameContainer.querySelector('.level-description');
-        const settings = this.difficultySettings[this.currentLevel];
         
         levelDescription.textContent = `レベル${this.currentLevel}: ${this.getLevelDescription()}`;
     }
