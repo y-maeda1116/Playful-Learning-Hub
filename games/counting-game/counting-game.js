@@ -12,7 +12,6 @@ function initCountingGame() {
     let currentObject = null;
     let maxNumber = 3;
     let score = 0;
-    let totalQuestions = 0;
     let waitingForAnswer = false;
 
     const objectSets = [
@@ -87,12 +86,12 @@ function initCountingGame() {
             obj.className = 'counting-object-btn';
             obj.textContent = currentObject.emoji;
             obj.dataset.index = i;
-            obj.addEventListener('click', () => handleObjectTap(obj, i));
+            obj.addEventListener('click', () => handleObjectTap(obj));
             objectsArea.appendChild(obj);
         }
     }
 
-    function handleObjectTap(element, index) {
+    function handleObjectTap(element) {
         if (element.classList.contains('counted')) return;
 
         tapCount++;
@@ -132,7 +131,6 @@ function initCountingGame() {
     function checkAnswer(selected, buttonElement) {
         if (!waitingForAnswer) return;
         waitingForAnswer = false;
-        totalQuestions++;
 
         const feedbackEl = document.getElementById('counting-feedback');
         const isCorrect = selected === targetCount;

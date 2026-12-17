@@ -9,7 +9,6 @@ function initShapePuzzle() {
 
     let currentPuzzle = null;
     let score = 0;
-    let totalQuestions = 0;
     let difficulty = 'easy';
 
     const puzzles = [
@@ -191,7 +190,6 @@ function initShapePuzzle() {
     }
 
     function checkAnswer(selected, buttonElement) {
-        totalQuestions++;
         const correctSet = formatComponents(currentPuzzle.components);
         const feedbackEl = document.getElementById('shape-feedback');
         const isCorrect = selected === correctSet;

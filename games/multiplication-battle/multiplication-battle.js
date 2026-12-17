@@ -29,7 +29,6 @@ function initMultiplicationBattle() {
     let monsterHP = 0;
     let maxMonsterHP = 0;
     let currentProblem = null;
-    let totalCorrect = 0;
     // せいかい後、次の問題／モンスターが出るまで回答を受け付けない（同じ問題を何度も記録しない）
     let transitioning = false;
 
@@ -103,7 +102,6 @@ function initMultiplicationBattle() {
     function startGame() {
         currentStage = 0;
         monstersDefeated = 0;
-        totalCorrect = 0;
         buildUI();
         spawnNewMonster();
     }
@@ -165,7 +163,6 @@ function initMultiplicationBattle() {
 
         if (isCorrect) {
             transitioning = true;
-            totalCorrect++;
             messageEl.textContent = 'せいかい！モンスターに１のダメージ！ ⚔️';
             monsterHP--;
 

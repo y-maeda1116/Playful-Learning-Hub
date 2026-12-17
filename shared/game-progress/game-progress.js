@@ -45,7 +45,7 @@
             if (this.storageOverride) return this.storageOverride;
             try {
                 return typeof localStorage !== 'undefined' ? localStorage : null;
-            } catch (error) {
+            } catch {
                 return null;
             }
         }
@@ -57,7 +57,7 @@
             if (storage) {
                 try {
                     return storage.getItem(this.storageKey);
-                } catch (error) {
+                } catch {
                     // 読めない場合はメモリ上のデータを使う
                 }
             }
@@ -71,7 +71,7 @@
                     storage.setItem(this.storageKey, raw);
                     this.memoryRaw = null;
                     return;
-                } catch (error) {
+                } catch {
                     // 容量超過・プライベートモードなどはメモリ上に保持する
                 }
             }
@@ -87,7 +87,7 @@
             let parsed;
             try {
                 parsed = JSON.parse(raw);
-            } catch (error) {
+            } catch {
                 return { version: GAME_PROGRESS_VERSION, games };
             }
             if (typeof parsed !== 'object' || parsed === null || parsed.version !== GAME_PROGRESS_VERSION

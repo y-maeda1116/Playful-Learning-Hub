@@ -29,7 +29,7 @@ function initBiologyQuiz() {
     if (typeof window !== 'undefined' && typeof window.AudioManager === 'function') {
         try {
             audioManager = new window.AudioManager({ volume: 0.7 });
-        } catch (error) {
+        } catch {
             audioManager = null;
         }
     }

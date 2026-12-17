@@ -5,7 +5,7 @@ test('トップから各年齢のページに行けて、トップにもどれ�
   await page.goto('/');
   for (const href of AGE_PAGES) {
     await page.locator(`a[href="${href}"]`).click();
-    await expect(page).toHaveURL(new RegExp(`/${href}$`));
+    await expect(page).toHaveURL((url) => url.pathname.endsWith(`/${href}`));
     await expect(page.locator('header h1')).toBeVisible();
     await page.locator('a.back-link').click();
     await expect(page).toHaveURL(/\/(index\.html)?$/);

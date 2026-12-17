@@ -24,7 +24,7 @@ describe('Math Battle Game', () => {
     expect(monsters).toContain(monsterEmoji.textContent);
 
     // Problem text should contain a math expression
-    expect(problemText.textContent).toMatch(/.+ [+\-] .+ = \?/);
+    expect(problemText.textContent).toMatch(/.+ [+-] .+ = \?/);
   });
 
   test('should show a feedback message when an answer is submitted', () => {

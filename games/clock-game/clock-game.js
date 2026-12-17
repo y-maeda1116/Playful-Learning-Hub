@@ -10,7 +10,6 @@ function initClockGame() {
     let currentAnswer = null;
     let difficulty = 1;
     let score = 0;
-    let totalQuestions = 0;
     let correctInLevel = 0;
     // 1 ラウンド 1 回答。フィードバック表示中の連打を記録しない
     let roundAnswered = false;
@@ -206,7 +205,6 @@ function initClockGame() {
     function checkAnswer(selected, buttonElement) {
         if (roundAnswered) return;
         roundAnswered = true;
-        totalQuestions++;
         const correctTime = formatTime(currentAnswer.hours, currentAnswer.minutes);
         const feedbackEl = document.getElementById('clock-feedback');
         const isCorrect = selected === correctTime;

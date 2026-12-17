@@ -9,7 +9,6 @@ function initKatakanaGame() {
 
     let currentKatakana = null;
     let score = 0;
-    let totalQuestions = 0;
     let difficulty = 1;
     let gameActive = true;
 
@@ -135,7 +134,6 @@ function initKatakanaGame() {
     function checkAnswer(selected, buttonElement) {
         if (!gameActive || !currentKatakana) return;
 
-        totalQuestions++;
         const isCorrect = selected === currentKatakana.hiragana;
         const feedbackEl = document.getElementById('katakana-feedback');
 

@@ -27,7 +27,7 @@ function initForeignLangGame() {
         try {
             const data = window.localStorage.getItem(STORAGE_KEY);
             return data ? JSON.parse(data) : [];
-        } catch (e) {
+        } catch {
             return [];
         }
     }
@@ -35,7 +35,7 @@ function initForeignLangGame() {
     function saveWordbook(book) {
         try {
             window.localStorage.setItem(STORAGE_KEY, JSON.stringify(book));
-        } catch (e) {
+        } catch {
             // 保存失敗は無視（プライベートモード等）
         }
     }
@@ -55,7 +55,7 @@ function initForeignLangGame() {
                 const utter = new window.SpeechSynthesisUtterance(text);
                 utter.lang = 'en-US';
                 window.speechSynthesis.speak(utter);
-            } catch (e) {
+            } catch {
                 // 音声失敗は無視
             }
         }
