@@ -5,7 +5,7 @@
  * **Validates: Requirements 6.4, 6.5**
  */
 
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { DifficultyAdjustmentSystem } from '../../src/core/DifficultyAdjustmentSystem';
 
 describe('DifficultyAdjustmentSystem - Property-Based Tests', () => {

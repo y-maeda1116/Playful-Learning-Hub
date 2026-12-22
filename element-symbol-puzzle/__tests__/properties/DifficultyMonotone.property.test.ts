@@ -7,7 +7,7 @@
  *  - 0〜100 以外は受け付けない
  */
 
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { DifficultyAdjustmentSystem } from '../../src/core/DifficultyAdjustmentSystem';
 
 const LEVELS = ['easy', 'medium', 'hard'] as const;
