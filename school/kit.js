@@ -24,7 +24,7 @@
         { id: 'english', emoji: '🔤', label: () => '英語' },
     ];
     /** 公開しているコース。ファイルは school/courses/<id>.js */
-    const COURSES = [3, 4].flatMap(grade => ['math', 'science', 'japanese', 'social', 'english'].map(subject => `${subject}-${grade}`));
+    const COURSES = [...[3, 4].flatMap(grade => ['math', 'science', 'japanese', 'social', 'english'].map(subject => `${subject}-${grade}`)), 'math-5', 'math-6'];
 
     // ---- 乱数 ----
     const R = {
@@ -56,6 +56,20 @@
         ({ type: 'number', text, fields: fields.map(([before, answer, after]) => ({ before, answer: round(answer), after })), why, fig });
     /** 正しい順番に並べる問題。items は正しい順 */
     const order = (text, items, why, fig) => ({ type: 'order', text, items: items.map(String), why, fig });
+
+    const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+    /** 約分した分数。整数になるときは整数で書く */
+    const frac = (top, bottom) => {
+        const g = gcd(top, bottom);
+        return bottom === g ? String(top / g) : `[${top / g}/${bottom / g}]`;
+    };
+    /** 分数を選ぶ問題。まちがいの候補は [分子, 分母] の並び。足りない分は近い分数でおぎなう */
+    const fraction = (text, [top, bottom], mistakes, why, fig) => {
+        const answer = frac(top, bottom);
+        const near = [[top + 1, bottom], [top, bottom + 1], [top + 2, bottom], [top + 1, bottom + 2]];
+        const wrongs = [...mistakes, ...near].filter(([a, b]) => a > 0 && b > 0).map(([a, b]) => frac(a, b));
+        return choice(text, answer, [...new Set(wrongs)].filter(w => w !== answer).slice(0, 3), why, fig);
+    };
 
     /** 読む文章（passage）を、問題の上に付ける */
     const withPassage = (passage, questions) => questions.map(q => ({ ...q, passage }));
@@ -255,7 +269,7 @@
     const getCourse = id => registered.get(id);
 
     const SchoolKit = {
-        GRADES, SUBJECTS, COURSES, R, round, choice, number, numbers, order, withPassage, say, listen, kanjiUnit, wordQuestions, makeQuestion, createDealer,
+        GRADES, SUBJECTS, COURSES, R, round, choice, number, numbers, order, gcd, frac, fraction, withPassage, say, listen, kanjiUnit, wordQuestions, makeQuestion, createDealer,
         setReader, splitReadings, parse, fill, plainText, speechText, register, getCourse,
     };
     if (typeof window !== 'undefined') window.SchoolKit = SchoolKit;
