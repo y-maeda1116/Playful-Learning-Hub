@@ -100,6 +100,7 @@
             function switchToGame(gameType) {
                 document.querySelectorAll('.game-section').forEach(function(section) {
                     section.classList.remove('active');
+                    section.setAttribute('aria-hidden', 'true');
                 });
                 document.querySelectorAll('.game-nav-button').forEach(function(btn) {
                     btn.classList.remove('active');
@@ -108,7 +109,10 @@
 
                 var section = document.getElementById(gameType + '-section');
                 var btn = document.getElementById(gameType + '-btn');
-                if (section) section.classList.add('active');
+                if (section) {
+                    section.classList.add('active');
+                    section.setAttribute('aria-hidden', 'false');
+                }
                 if (btn) {
                     btn.classList.add('active');
                     btn.setAttribute('aria-selected', 'true');

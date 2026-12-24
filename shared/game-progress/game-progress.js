@@ -30,6 +30,7 @@
         'pattern-game': 'つぎは なに？',
         'logic-puzzle': 'すいりパズル',
         'science-quiz': 'はかせクイズ',
+        'number-bonds': 'いくつと いくつ',
     };
 
     const isCount = (value) => Number.isInteger(value) && value >= 0;

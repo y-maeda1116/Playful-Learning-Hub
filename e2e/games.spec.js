@@ -267,3 +267,31 @@ test('7〜8歳: 算数バトルのレベル、すいりパズル、はかせク�
   await expect(coding.locator('#coding-message')).toContainText('クリア', { timeout: 6000 });
   expect(pageErrors).toEqual([]);
 });
+
+test('3〜6歳: ひらがなの範囲、しんけいすいじゃく、いくつと いくつを遊べる', async ({
+  page,
+  pageErrors,
+}) => {
+  await page.goto('/ages-3-4.html');
+  await page.locator('#hiragana-game-btn').click();
+  await page.locator('#letter-range [data-range="rest"]').click();
+  const hiragana = page.locator('#hiragana-game-container');
+  await hiragana.locator('.start-button').click();
+  await expect(hiragana.locator('.character-display')).toHaveAttribute('data-character-id', /^[は-ん]$/);
+  await expect(hiragana.locator('.choice-button')).toHaveCount(3);
+
+  await page.locator('#memory-game-btn').click();
+  const cards = page.locator('#memory-game .memory-card');
+  await expect(cards).toHaveCount(6);
+  await cards.nth(0).click();
+  await cards.nth(1).click();
+  await expect(page.locator('#memory-game .memory-message')).toContainText(/そろった|ちがったね/);
+
+  await page.goto('/ages-5-6.html');
+  await page.locator('#number-bonds-btn').click();
+  const bonds = page.locator('#number-bonds');
+  const answer = await bonds.locator('.bond-cell.off').count();
+  await bonds.getByRole('button', { name: String(answer), exact: true }).click();
+  await expect(bonds.locator('.bond-result')).toContainText('せいかい！');
+  expect(pageErrors).toEqual([]);
+});

@@ -17,6 +17,8 @@ class HiraganaLearningGame {
         this.isGameActive = false;
         this.isFocusedPractice = options.focusedPractice || false;
         this.focusedCharacters = options.focusedCharacters || [];
+        // 3-4歳向けで出す文字: 'basic'（あ〜の）, 'rest'（は〜ん）, 'all'（ぜんぶ）
+        this.letterRange = options.letterRange || 'basic';
         
         // 回答・セッション終了を外（ProgressIntegration など）に知らせるためのリスナー
         this.listeners = { answer: [], sessionEnd: [] };
@@ -112,12 +114,12 @@ class HiraganaLearningGame {
         try {
             // グローバル関数を直接使用（より互換性が高い）
             if (typeof getCharacterSetForAge === 'function') {
-                characters = getCharacterSetForAge(this.ageGroup, this.mode);
+                characters = this.getAgeCharacters(getCharacterSetForAge);
             } else if (typeof window !== 'undefined' && window.CharacterData) {
-                characters = window.CharacterData.getCharacterSetForAge(this.ageGroup, this.mode);
+                characters = this.getAgeCharacters(window.CharacterData.getCharacterSetForAge);
             } else if (typeof require !== 'undefined') {
                 const CharacterData = require('../../shared/character-data/character-data.js');
-                characters = CharacterData.getCharacterSetForAge(this.ageGroup, this.mode);
+                characters = this.getAgeCharacters(CharacterData.getCharacterSetForAge);
             } else {
                 console.error('Character data functions not available');
                 return [];
@@ -139,17 +141,33 @@ class HiraganaLearningGame {
     }
     
     /**
+     * 年齢の文字データ。は行からあとは 3-4歳用のデータにないので、全部の文字から取る
+     */
+    getAgeCharacters(getSet) {
+        return this.ageGroup === '3-4' && this.letterRange !== 'basic'
+            ? getSet('5-6', 'hiragana') : getSet(this.ageGroup, this.mode);
+    }
+    
+    /**
+     * 3-4歳向けで出す文字の範囲を変える
+     */
+    setLetterRange(range) {
+        this.letterRange = range;
+        this.characters = this.getCharacterSet();
+        this.restartGame();
+    }
+    
+    /**
      * 難易度に応じて文字をフィルタリング
      */
     filterCharactersByDifficulty(characters) {
         const settings = this.difficultySettings;
         
-        // 3-4歳向け：基本ひらがなのみ（あ行〜な行）
+        // 3-4歳向け：はじめは基本ひらがなのみ（あ行〜な行）。範囲を選ぶと残りの文字も出す
         if (this.ageGroup === '3-4') {
-            return characters.filter(char => 
-                char.type === 'hiragana' && 
-                char.difficulty <= settings.maxDifficulty
-            );
+            const isBasic = char => char.difficulty <= settings.maxDifficulty;
+            return characters.filter(char => char.type === 'hiragana' &&
+                (this.letterRange === 'all' || isBasic(char) === (this.letterRange === 'basic')));
         }
         
         // 5-6歳向け：選択されたモードに応じて全文字
@@ -544,7 +562,7 @@ class HiraganaLearningGame {
         const sameSound = ['お', 'を', 'オ', 'ヲ'];
         // 重点練習で文字が少ないときも選択肢が足りるように、間違いは全部の文字から選ぶ
         const pool = this.isFocusedPractice
-            ? getCharacterSetForAge(this.ageGroup, this.mode) : this.characters;
+            ? this.getAgeCharacters(getCharacterSetForAge) : this.characters;
         const availableCharacters = pool.filter(char => 
             char.id !== targetCharacter.id && char.type === targetCharacter.type &&
             !(sameSound.includes(char.id) && sameSound.includes(targetCharacter.id))
