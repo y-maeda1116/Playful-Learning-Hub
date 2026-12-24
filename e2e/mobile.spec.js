@@ -34,7 +34,7 @@ test('タップでゲームを切り替えて、どうぶつクイズとひら�
   await page.locator('#hiragana-game-btn').tap();
   const game = page.locator('#hiragana-game-container');
   await game.locator('.start-button').tap();
-  const char = (await game.locator('.character-display').textContent())?.trim();
+  const char = await game.locator('.character-display').getAttribute('data-character-id');
   await game.locator(`.choice-button[data-character-id="${char}"]`).tap();
   await expect(game.locator('.score-value')).toHaveText('1');
   expect(pageErrors).toEqual([]);

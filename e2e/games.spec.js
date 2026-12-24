@@ -26,7 +26,7 @@ test('どうぶつのなきごえクイズ: まちがいと正解でメッセー
   expect(pageErrors).toEqual([]);
 });
 
-test('ひらがな学習: 正解するとスコアが増え、まちがえると読み方を教えてくれる', async ({
+test('ひらがな学習: 絵とことばから文字を選ぶ。正解するとスコアが増え、まちがえると答えを教えてくれる', async ({
   page,
   pageErrors,
 }) => {
@@ -40,9 +40,11 @@ test('ひらがな学習: 正解するとスコアが増え、まちがえると
   await game.locator('.start-button').click();
 
   // 正解: 表示された文字と同じ文字の選択肢
-  const char = (await display.textContent())?.trim();
+  const char = await display.getAttribute('data-character-id');
   expect(char).toMatch(/^[ぁ-ん]$/);
   await expect(game.locator('.choice-button')).toHaveCount(3);
+  // 答えの文字は「○」で隠れている
+  await expect(game.locator('.example-word')).toContainText('○');
   await game.locator(`.choice-button[data-character-id="${char}"]`).click();
   await expect(score).toHaveText('1');
   await expect(feedback).toBeVisible();
@@ -55,7 +57,7 @@ test('ひらがな学習: 正解するとスコアが増え、まちがえると
   await expect(feedback).toBeHidden();
 
   // まちがい: 表示された文字と違う選択肢
-  const char2 = (await display.textContent())?.trim();
+  const char2 = await display.getAttribute('data-character-id');
   await game.locator(`.choice-button:not([data-character-id="${char2}"])`).first().click();
   await expect(feedback).toContainText(`「${char2}」は`);
   await expect(score).toHaveText('1');
@@ -201,7 +203,7 @@ test('学習きろく: ひらがなの回答が残り、開き直しても表示
   await page.locator('#hiragana-game-btn').click();
   const game = page.locator('#hiragana-game-container');
   await game.locator('.start-button').click();
-  const char = (await game.locator('.character-display').textContent())?.trim();
+  const char = await game.locator('.character-display').getAttribute('data-character-id');
   await game.locator(`.choice-button[data-character-id="${char}"]`).click();
   await page.reload();
   await expect(page.locator('.game-progress-item[data-game-id="hiragana-learning"]')).toContainText('せいかい 1/1');

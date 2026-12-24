@@ -270,4 +270,54 @@ describe('HiraganaLearningGame', () => {
             expect(tracker.loadProgress().sessions).toHaveLength(0);
         });
     });
+
+    describe('聞いて文字を選ぶ', () => {
+        beforeEach(() => {
+            const words = require('../../shared/character-data/example-words.js');
+            window.getExampleWord = words.getExampleWord;
+            window.getLookAlikes = words.getLookAlikes;
+            window.speakJapanese = vi.fn();
+        });
+        afterEach(() => {
+            delete window.getExampleWord;
+            delete window.getLookAlikes;
+            delete window.speakJapanese;
+        });
+
+        test('答えの文字は画面に出さず、ことばを読み上げる。選択肢はひらがな', () => {
+            const game = new HiraganaLearningGame('3-4', mockContainer);
+            for (let i = 0; i < 30; i++) {
+                game.startNewRound();
+                const { id } = game.currentCharacter;
+                expect(mockContainer.querySelector('.question-section').textContent).not.toContain(`「${id}」`);
+                expect(mockContainer.querySelector('.example-word').textContent).not.toContain(id);
+                expect(window.speakJapanese).toHaveBeenLastCalledWith(window.getExampleWord(id).speech);
+                const labels = [...mockContainer.querySelectorAll('.choice-button')].map(b => b.textContent);
+                expect(labels).toContain(id);
+                expect(labels.every(l => /^[ぁ-ん]$/.test(l))).toBe(true);
+            }
+        });
+
+        test('5-6歳では、似ている文字が選択肢に入る', () => {
+            const game = new HiraganaLearningGame('5-6', mockContainer);
+            const target = game.characters.find(c => c.id === 'ぬ');
+            expect(game.generateChoices(target).map(c => c.id)).toContain('め');
+        });
+
+        test('同じ音の「お」と「を」は、いっしょに出ない', () => {
+            const game = new HiraganaLearningGame('5-6', mockContainer);
+            const target = game.characters.find(c => c.id === 'を');
+            for (let i = 0; i < 100; i++) {
+                expect(game.generateChoices(target).map(c => c.id)).not.toContain('お');
+            }
+        });
+
+        test('重点練習で 1 文字だけでも、選択肢が足りる', () => {
+            const game = new HiraganaLearningGame('3-4', mockContainer, {
+                focusedPractice: true, focusedCharacters: [{ character: 'あ', romaji: 'a' }],
+            });
+            game.startNewRound();
+            expect(game.choices).toHaveLength(3);
+        });
+    });
 });

@@ -324,22 +324,23 @@ class HiraganaLearningGame {
             ${this.isFocusedPractice ? this.createFocusedPracticeInfo() : ''}
             
             <div class="question-section">
-                <div class="question-prompt">この文字の読み方は？</div>
+                <div class="question-prompt">○に はいる もじは どれかな？</div>
                 <div class="character-display"></div>
-                <button class="sound-button" title="音声を再生">🔊</button>
+                <div class="example-word"></div>
+                <button class="sound-button" title="もういちど きく" aria-label="もういちど きく">🔊</button>
             </div>
             
             <div class="choices-container"></div>
             
             <div class="feedback-container" style="display: none;">
                 <div class="feedback-message"></div>
-                <button class="next-button">次の問題</button>
+                <button class="next-button">つぎへ ▶</button>
             </div>
             
-            <div class="mode-switcher" style="margin-bottom: 20px;">
-                <button class="mode-switch-btn recognition-mode active">文字認識</button>
-                ${this.ageGroup === '5-6' ? '<button class="mode-switch-btn writing-mode">書き練習</button>' : ''}
-                ${this.ageGroup === '5-6' ? '<button class="mode-switch-btn word-formation-mode">単語作り</button>' : ''}
+            <div class="mode-switcher" style="margin-bottom: 20px;"${this.ageGroup === '5-6' ? '' : ' hidden'}>
+                <button class="mode-switch-btn recognition-mode active">もじを えらぶ</button>
+                ${this.ageGroup === '5-6' ? '<button class="mode-switch-btn writing-mode">かいてみよう</button>' : ''}
+                ${this.ageGroup === '5-6' ? '<button class="mode-switch-btn word-formation-mode">ことばを つくる</button>' : ''}
             </div>
             
             <div class="game-content">
@@ -355,8 +356,8 @@ class HiraganaLearningGame {
             </div>
             
             <div class="game-controls">
-                <button class="start-button">${this.isFocusedPractice ? '重点練習開始' : 'ゲーム開始'}</button>
-                <button class="restart-button" style="display: none;">もう一度</button>
+                <button class="start-button">${this.isFocusedPractice ? '重点練習開始' : 'はじめる'}</button>
+                <button class="restart-button" style="display: none;">もういちど</button>
                 ${this.progressTracker ? '<button class="weak-characters-button">苦手文字を練習</button>' : ''}
                 ${this.gamificationSystem ? '<button class="progress-button">📊 進捗を見る</button>' : ''}
                 ${this.badgeSystem ? '<button class="badges-button">🏆 バッジ</button>' : ''}
@@ -367,6 +368,7 @@ class HiraganaLearningGame {
         
         // UI要素の参照を保存
         this.questionDisplay = this.gameContainer.querySelector('.character-display');
+        this.exampleWordDisplay = this.gameContainer.querySelector('.example-word');
         this.choicesContainer = this.gameContainer.querySelector('.choices-container');
         this.feedbackContainer = this.gameContainer.querySelector('.feedback-container');
         this.scoreDisplay = this.gameContainer.querySelector('.score-value');
@@ -538,8 +540,14 @@ class HiraganaLearningGame {
         const choiceCount = this.difficultySettings.choiceCount;
         
         // 同じタイプの文字から間違った選択肢を選択
-        const availableCharacters = this.characters.filter(char => 
-            char.id !== targetCharacter.id && char.type === targetCharacter.type
+        // 「お」と「を」は同じ音なので、聞いて選べるようにいっしょには出さない
+        const sameSound = ['お', 'を', 'オ', 'ヲ'];
+        // 重点練習で文字が少ないときも選択肢が足りるように、間違いは全部の文字から選ぶ
+        const pool = this.isFocusedPractice
+            ? getCharacterSetForAge(this.ageGroup, this.mode) : this.characters;
+        const availableCharacters = pool.filter(char => 
+            char.id !== targetCharacter.id && char.type === targetCharacter.type &&
+            !(sameSound.includes(char.id) && sameSound.includes(targetCharacter.id))
         );
         
         // 3-4歳向け：より簡単な選択肢（見た目が大きく異なる文字を優先）
@@ -555,7 +563,13 @@ class HiraganaLearningGame {
                 choices.push(randomChar);
             }
         } else {
-            // 5-6歳向け：より挑戦的な選択肢
+            // 5-6歳向け：見た目が似た文字を 1 つ入れて、形をよく見て選ぶようにする
+            const lookAlikes = typeof window !== 'undefined' && typeof window.getLookAlikes === 'function'
+                ? window.getLookAlikes(targetCharacter.id) : [];
+            const lookAlikeIndex = availableCharacters.findIndex(char => lookAlikes.includes(char.id));
+            if (lookAlikeIndex >= 0) {
+                choices.push(availableCharacters.splice(lookAlikeIndex, 1)[0]);
+            }
             while (choices.length < choiceCount && availableCharacters.length > 0) {
                 const randomIndex = Math.floor(Math.random() * availableCharacters.length);
                 const randomChar = availableCharacters.splice(randomIndex, 1)[0];
@@ -592,16 +606,32 @@ class HiraganaLearningGame {
      * 問題を表示
      */
     displayQuestion() {
-        this.questionDisplay.textContent = this.currentCharacter.id;
+        // 文字そのものは見せず、絵と、1 文字を隠したことばを見せる
+        const example = this.getExample(this.currentCharacter);
+        this.questionDisplay.textContent = example ? example.emoji : '🔊';
+        this.questionDisplay.dataset.characterId = this.currentCharacter.id;
         this.questionDisplay.className = 'character-display active';
+        this.exampleWordDisplay.textContent = example ? example.masked : '';
         this.questionShownAt = Date.now();
         
-        // 文字音声を自動再生（オプション）
-        if (this.audioManager && this.difficultySettings.autoPlayCharacterSound !== false) {
-            setTimeout(() => {
-                this.audioManager.playCharacterSound(this.currentCharacter);
-            }, 500); // 少し遅れて再生
-        }
+        this.sayCharacter(this.currentCharacter);
+    }
+    
+    /**
+     * 文字の例のことば（shared/character-data/example-words.js）。なければ null
+     */
+    getExample(character) {
+        return typeof window !== 'undefined' && typeof window.getExampleWord === 'function'
+            ? window.getExampleWord(character.id) : null;
+    }
+    
+    /**
+     * 「ア。ありの、ア。」のように読み上げる
+     */
+    sayCharacter(character, prefix = '') {
+        if (typeof window === 'undefined' || typeof window.speakJapanese !== 'function') return;
+        const example = this.getExample(character);
+        window.speakJapanese(prefix + (example ? example.speech : character.id));
     }
     
     /**
@@ -613,7 +643,7 @@ class HiraganaLearningGame {
         this.choices.forEach((character) => {
             const choiceButton = document.createElement('button');
             choiceButton.className = 'choice-button';
-            choiceButton.textContent = character.romaji;
+            choiceButton.textContent = character.id;
             choiceButton.dataset.characterId = character.id;
             
             choiceButton.addEventListener('click', () => {
@@ -635,6 +665,11 @@ class HiraganaLearningGame {
         
         // 音声フィードバックを再生
         this.playAudioFeedback(isCorrect);
+        this.sayCharacter(this.currentCharacter, isCorrect ? 'せいかい！' : 'こたえは、');
+        
+        // 隠していた文字を見せる
+        const answered = this.getExample(this.currentCharacter);
+        if (answered) this.exampleWordDisplay.textContent = answered.word;
         
         // 視覚的フィードバックを表示（アニメーション付き）
         this.showVisualFeedback(selectedCharacter, isCorrect);
@@ -768,18 +803,6 @@ class HiraganaLearningGame {
             const effectType = isCorrect ? 'correct' : 'incorrect';
             await this.audioManager.playFeedbackSound(effectType);
             
-            // 正解の場合は文字音声も再生
-            if (isCorrect) {
-                setTimeout(async () => {
-                    await this.audioManager.playCharacterSound(this.currentCharacter);
-                }, 300);
-            }
-            
-            // 励ましメッセージ音声を再生（少し遅れて）
-            setTimeout(async () => {
-                await this.audioManager.playEncouragementSound(this.ageGroup, isCorrect);
-            }, isCorrect ? 800 : 600);
-            
         } catch (error) {
             console.warn('Audio feedback error:', error);
         }
@@ -791,6 +814,10 @@ class HiraganaLearningGame {
     showFeedback(isCorrect) {
         const feedbackMessage = this.feedbackContainer.querySelector('.feedback-message');
         const encouragementMessages = this.getEncouragementMessages(isCorrect);
+        const example = this.getExample(this.currentCharacter);
+        const explanation = example
+            ? `「${this.currentCharacter.id}」は「${example.word}」の「${this.currentCharacter.id}」だよ ${example.emoji}`
+            : `こたえは「${this.currentCharacter.id}」だよ`;
         
         if (isCorrect) {
             feedbackMessage.innerHTML = `
@@ -799,7 +826,7 @@ class HiraganaLearningGame {
                     <span class="feedback-text">${encouragementMessages.message}</span>
                 </div>
                 <div class="feedback-character">
-                    「${this.currentCharacter.id}」は「${this.currentCharacter.romaji}」です
+                    ${explanation}
                 </div>
                 ${this.ageGroup === '3-4' ? '<div class="extra-praise">すごいね！</div>' : ''}
             `;
@@ -811,7 +838,7 @@ class HiraganaLearningGame {
                     <span class="feedback-text">${encouragementMessages.message}</span>
                 </div>
                 <div class="feedback-character">
-                    「${this.currentCharacter.id}」は「${this.currentCharacter.romaji}」です
+                    ${explanation}
                 </div>
                 ${this.ageGroup === '3-4' ? '<div class="extra-encouragement">つぎはできるよ！</div>' : ''}
             `;
@@ -838,17 +865,17 @@ class HiraganaLearningGame {
                     icons: ['🎉', '⭐', '🌟', '👏', '🎊']
                 },
                 incorrect: {
-                    messages: ['だいじょうぶ！', 'がんばって！', 'つぎはできるよ！', 'もういちど！'],
+                    messages: ['だいじょうぶ！', 'おしい！', 'つぎは できるよ！'],
                     icons: ['💪', '🌈', '🐻', '🌸', '🎈']
                 }
             },
             '5-6': {
                 correct: {
-                    messages: ['正解！', 'よくできました！', 'すばらしい！', 'その調子！'],
+                    messages: ['せいかい！', 'よく できました！', 'すばらしい！', 'そのちょうし！'],
                     icons: ['🎉', '✨', '🏆', '👍', '⭐']
                 },
                 incorrect: {
-                    messages: ['がんばって！', 'もう一度挑戦！', 'あと少し！', '練習すれば上手になるよ！'],
+                    messages: ['おしい！', 'だいじょうぶ！', 'あと すこし！', 'つぎは できるよ！'],
                     icons: ['💪', '🌟', '📚', '🎯', '🌱']
                 }
             }
@@ -1131,6 +1158,7 @@ class HiraganaLearningGame {
         // 問題表示をクリア
         this.questionDisplay.textContent = '';
         this.questionDisplay.className = 'character-display';
+        this.exampleWordDisplay.textContent = '';
         this.choicesContainer.innerHTML = '';
     }
     
@@ -1182,8 +1210,8 @@ class HiraganaLearningGame {
      * 文字音声を手動再生（ボタンクリック等）
      */
     playCurrentCharacterSound() {
-        if (this.audioManager && this.currentCharacter) {
-            this.audioManager.playCharacterSound(this.currentCharacter);
+        if (this.currentCharacter) {
+            this.sayCharacter(this.currentCharacter);
         }
     }
     
@@ -1441,7 +1469,7 @@ class HiraganaLearningGame {
         
         const startButton = this.gameContainer.querySelector('.start-button');
         if (startButton) {
-            startButton.textContent = 'ゲーム開始';
+            startButton.textContent = 'はじめる';
         }
         
         this.restartGame();
@@ -1621,7 +1649,7 @@ class HiraganaLearningGame {
             
             if (result.isCompleted) {
                 setTimeout(() => {
-                    this.audioManager.playCharacterSound(result.character);
+                    this.sayCharacter(result.character);
                 }, 500);
             }
         }
@@ -1642,7 +1670,7 @@ class HiraganaLearningGame {
             <div class="dialog-overlay">
                 <div class="dialog-content">
                     <div class="dialog-header">
-                        <h3>書き練習完了！</h3>
+                        <h3>よく かけたね！</h3>
                     </div>
                     <div class="dialog-body">
                         <p>「${this.currentCharacter.id}」の書き練習が完了しました。</p>
