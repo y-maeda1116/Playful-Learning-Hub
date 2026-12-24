@@ -12,7 +12,7 @@ const courses = [
     require('./courses/social-4.js'), require('./courses/english-4.js'),
     require('./courses/math-5.js'), require('./courses/science-5.js'), require('./courses/japanese-5.js'), require('./courses/social-5.js'), require('./courses/english-5.js'),
     require('./courses/math-6.js'), require('./courses/science-6.js'), require('./courses/japanese-6.js'), require('./courses/social-6.js'), require('./courses/english-6.js'),
-    require('./courses/math-7.js'), require('./courses/math-8.js'), require('./courses/math-9.js'), require('./courses/science-7.js'), require('./courses/japanese-7.js'), require('./courses/social-7.js'), require('./courses/english-7.js'), require('./courses/science-8.js'), require('./courses/social-8.js'),
+    require('./courses/math-7.js'), require('./courses/math-8.js'), require('./courses/math-9.js'), require('./courses/science-7.js'), require('./courses/japanese-7.js'), require('./courses/social-7.js'), require('./courses/english-7.js'), require('./courses/science-8.js'), require('./courses/social-8.js'), require('./courses/japanese-8.js'),
 ];
 const units = courses.flatMap(course => course.units.map(unit => ({ name: `${course.id}/${unit.id}`, course, unit })));
 const HAN = /\p{Script=Han}/u;
@@ -77,6 +77,11 @@ describe('コースの内容', () => {
         unit.questions.forEach(source => samples(source).forEach(q => checkQuestion(q, name)));
     });
 
+    test('「予想してから しらべよう」の行は、[絵文字, ことば, 当てはまるか, ひとこと] の形になっている', () => {
+        const rows = units.flatMap(({ name, unit }) => unit.lesson.flatMap(slide => (slide.test ? slide.test.items : []).map(row => [name, row])));
+        expect(rows.length).toBeGreaterThan(0);
+        expect(rows.filter(([, [emoji, label, isYes]]) => HAN.test(emoji) || typeof label !== 'string' || typeof isYes !== 'boolean')).toEqual([]);
+    });
     test.each(units.map(u => [u.name, u]))('%s: かいせつの図と実けんが動く', (name, { unit }) => {
         unit.lesson.forEach(slide => {
             if (slide.fig) expect(slide.fig(Figures)).toBeInstanceOf(Element);
