@@ -59,6 +59,13 @@
                     <span class="game-title">せいぶつクイズ</span>
                     <span class="game-description">いきものはかせになろう</span>
                 </button>
+                <button id="pattern-game-btn" class="game-nav-button"
+                        role="tab" aria-selected="false" aria-controls="pattern-game-section"
+                        aria-label="つぎは なに？ - きまりを みつけよう">
+                    <span class="game-icon" aria-hidden="true">🧩</span>
+                    <span class="game-title">つぎは なに？</span>
+                    <span class="game-description">きまりを みつけよう</span>
+                </button>
             </div>
         </div>
 
@@ -110,12 +117,18 @@
             <div id="biology-quiz"></div>
         </div>
         
+        <!-- ならびかたゲームセクション -->
+        <div id="pattern-game-section" class="game-section"
+             role="tabpanel" aria-labelledby="pattern-game-btn" aria-hidden="true">
+            <div id="pattern-game" data-start-level="2"></div>
+        </div>
+
         <div id="parent-controls" role="complementary" aria-label="保護者向けコントロール">
             <!-- 保護者向けボタンがここに追加されます -->
         </div>
         
         <div id="game-progress-summary" class="game-progress-summary" role="complementary" aria-label="学習きろく" aria-live="polite"
-             data-game-progress-summary data-game-ids="hiragana-learning,clock-game,biology-quiz"></div>
+             data-game-progress-summary data-game-ids="hiragana-learning,clock-game,biology-quiz,pattern-game"></div>
 
         <a href="index.html" class="back-link">トップにもどる</a>
     </main>
@@ -143,6 +156,7 @@
     <script src="shared/speech/speech.js"></script>
     <script src="shared/review-queue/review-queue.js"></script>
     <script src="games/biology-quiz/biology-quiz.js"></script>
+    <script src="games/pattern-game/pattern-game.js"></script>
     <script>
         // スクリプト読み込み確認
         console.log('📦 スクリプト読み込み状況:');
@@ -245,6 +259,9 @@
                 } else if (gameType === 'biology') {
                     document.getElementById('biology-quiz-section').classList.add('active');
                     document.getElementById('biology-quiz-btn').classList.add('active');
+                } else if (gameType === 'pattern') {
+                    document.getElementById('pattern-game-section').classList.add('active');
+                    document.getElementById('pattern-game-btn').classList.add('active');
                 }
             }
             
@@ -359,6 +376,10 @@
 
             document.getElementById('biology-quiz-btn').addEventListener('click', function() {
                 switchToGame('biology');
+            });
+
+            document.getElementById('pattern-game-btn').addEventListener('click', function() {
+                switchToGame('pattern');
             });
             
             // モード切り替えボタンのイベントリスナー

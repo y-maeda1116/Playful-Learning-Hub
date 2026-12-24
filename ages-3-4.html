@@ -52,6 +52,13 @@
                     <span class="game-title">なぞり</span>
                     <span class="game-description">せんをなぞろう</span>
                 </button>
+                <button id="pattern-game-btn" class="game-nav-button"
+                        role="tab" aria-selected="false" aria-controls="pattern-game-section"
+                        aria-label="つぎは なに？ - きまりを みつけよう">
+                    <span class="game-icon" aria-hidden="true">🧩</span>
+                    <span class="game-title">つぎは なに？</span>
+                    <span class="game-description">きまりを みつけよう</span>
+                </button>
             </div>
         </div>
 
@@ -90,12 +97,18 @@
             <div id="tracing-game"></div>
         </div>
         
+        <!-- ならびかたゲームセクション -->
+        <div id="pattern-game-section" class="game-section"
+             role="tabpanel" aria-labelledby="pattern-game-btn" aria-hidden="true">
+            <div id="pattern-game"></div>
+        </div>
+
         <div id="parent-controls" role="complementary" aria-label="保護者向けコントロール">
             <!-- 保護者向けボタンがここに追加されます -->
         </div>
         
         <div id="game-progress-summary" class="game-progress-summary" role="complementary" aria-label="学習きろく" aria-live="polite"
-             data-game-progress-summary data-game-ids="classification-game,hiragana-learning"></div>
+             data-game-progress-summary data-game-ids="classification-game,pattern-game,hiragana-learning"></div>
 
         <a href="index.html" class="back-link">トップにもどる</a>
     </main>
@@ -119,6 +132,7 @@
     <script src="games/katakana-game/katakana-game.js"></script>
     <script src="games/counting-game/counting-game.js"></script>
     <script src="games/tracing-game/tracing-game.js"></script>
+    <script src="games/pattern-game/pattern-game.js"></script>
     <script>
         // スクリプト読み込み確認
         console.log('📦 スクリプト読み込み状況 (3-4歳):');
@@ -270,6 +284,13 @@
                     section.setAttribute('aria-hidden', 'false');
                     button.classList.add('active');
                     button.setAttribute('aria-selected', 'true');
+                } else if (gameType === 'pattern') {
+                    var section = document.getElementById('pattern-game-section');
+                    var button = document.getElementById('pattern-game-btn');
+                    section.classList.add('active');
+                    section.setAttribute('aria-hidden', 'false');
+                    button.classList.add('active');
+                    button.setAttribute('aria-selected', 'true');
                 }
             }
             
@@ -292,6 +313,10 @@
 
             document.getElementById('tracing-game-btn').addEventListener('click', function() {
                 switchToGame('tracing');
+            });
+
+            document.getElementById('pattern-game-btn').addEventListener('click', function() {
+                switchToGame('pattern');
             });
             
             // 保護者向けボタンを追加

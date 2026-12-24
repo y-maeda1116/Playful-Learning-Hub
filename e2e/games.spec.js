@@ -209,3 +209,25 @@ test('学習きろく: ひらがなの回答が残り、開き直しても表示
   await expect(page.locator('#progress-summary-container')).toContainText('1回');
   expect(pageErrors).toEqual([]);
 });
+
+test('いろ・かたち: 読まれた名前のものを選ぶと正解になる', async ({ page, pageErrors }) => {
+  await page.goto('/ages-1-2.html');
+  await page.locator('#color-shape-game-btn').click();
+  const game = page.locator('#color-shape-game');
+  const name = (await game.locator('.color-shape-question').textContent())?.replace('は どれかな？', '');
+  await game.locator(`.color-shape-choice[data-name="${name}"]`).click();
+  await expect(game.locator('.color-shape-result')).toContainText('せいかい！');
+  expect(pageErrors).toEqual([]);
+});
+
+test('つぎは なに？: くりかえしの続きを選ぶと ？ が埋まる', async ({ page, pageErrors }) => {
+  await page.goto('/ages-3-4.html');
+  await page.locator('#pattern-game-btn').click();
+  const game = page.locator('#pattern-game');
+  const cells = await game.locator('.pattern-cell').allTextContents();
+  // レベル 1 は 2 つおきに同じ絵
+  await game.locator('.pattern-choice', { hasText: cells[cells.length - 3] }).click();
+  await expect(game.locator('.pattern-result')).toContainText('せいかい！');
+  await expect(game.locator('.pattern-hole')).toHaveText(cells[cells.length - 3]);
+  expect(pageErrors).toEqual([]);
+});
