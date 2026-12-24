@@ -12,7 +12,7 @@ const courses = [
     require('./courses/social-4.js'), require('./courses/english-4.js'),
     require('./courses/math-5.js'), require('./courses/science-5.js'), require('./courses/japanese-5.js'), require('./courses/social-5.js'), require('./courses/english-5.js'),
     require('./courses/math-6.js'), require('./courses/science-6.js'), require('./courses/japanese-6.js'), require('./courses/social-6.js'), require('./courses/english-6.js'),
-    require('./courses/math-7.js'), require('./courses/math-8.js'),
+    require('./courses/math-7.js'), require('./courses/math-8.js'), require('./courses/math-9.js'),
 ];
 const units = courses.flatMap(course => course.units.map(unit => ({ name: `${course.id}/${unit.id}`, course, unit })));
 const HAN = /\p{Script=Han}/u;
@@ -318,7 +318,7 @@ describe('ふりがな', () => {
     test.each([
         ['3分', ['ぷん']], ['5分', ['ふん']], ['3分の1', ['ぶん']], ['半分', ['はんぶん']], ['6本と3本と2本', ['ぽん', 'ぼん', 'ほん']],
         ['1人と3人', ['ひとり', 'にん']], ['読み方と東の方', ['よ', 'かた', 'ひがし', 'ほう']], ['大きい', ['おお']], ['わる数と大きな数', ['すう', 'おお', 'かず']],
-        ['10日と3日', ['とおか', 'みっか']],
+        ['10日と3日', ['とおか', 'みっか']], ['3の2乗、馬に乗る', ['じょう', 'うま', 'の']], ['たし算と計算', ['ざん', 'けいさん']], ['角をはかり、角を曲がる', ['かく', 'かどをま']],
     ])('%s の読み', (text, expected) => {
         expect(readings(text)).toEqual(expected);
     });
@@ -471,6 +471,24 @@ describe('initSchool', () => {
         await open('#math-3/u');
         byText('.school-step', 'れんしゅう').click();
         expect(byText('.school-key', '±')).toBeFalsy();
+    });
+
+    test('二次方程式の2つの解は、どちらの順に入れてもよい。ほかの問題では、順番も見る', async () => {
+        const solve = async (fields, typed) => {
+            Kit.register({ id: 'math-9', boss: '👑 ボス', units: [{ ...unit, questions: [Kit.numbers('x²−5x+6=0\nを解くと？', fields, 'りゆう')] }] });
+            await open('#');
+            await open('#math-9/u');
+            byText('.school-step', 'れんしゅう').click();
+            const inputs = [...root.querySelectorAll('.school-input')];
+            typed.forEach((key, i) => { inputs[i].focus(); inputs[i].dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })); });
+            byText('.school-ok', 'こたえる').click();
+            return root.querySelector('.school-feedback').textContent.includes('せいかい');
+        };
+        const roots = [['x=', 2, ''], ['x=', 3, '']];
+        expect(await solve(roots, ['2', '3'])).toBe(true);
+        expect(await solve(roots, ['3', '2'])).toBe(true);
+        expect(await solve(roots, ['2', '2'])).toBe(false);
+        expect(await solve([['x=', 2, ''], ['y=', 3, '']], ['3', '2'])).toBe(false);
     });
 
     test('ならべる問題は、まちがえると選びなおせる', async () => {

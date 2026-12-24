@@ -320,7 +320,11 @@
                         inputs[empty].focus();
                         return;
                     }
-                    const ok = inputs.every((input, i) => Number(input.value.replace('−', '-')) === q.fields[i].answer);
+                    // 「x=」が 2 つある二次方程式の解は、どちらを先に入れてもよい
+                    const free = q.fields.length > 1 && q.fields.every(field => field.before === 'x=');
+                    const inOrder = list => (free ? list.sort((a, b) => a - b) : list);
+                    const given = inOrder(inputs.map(input => Number(input.value.replace('−', '-'))));
+                    const ok = inOrder(q.fields.map(field => field.answer)).every((answer, i) => answer === given[i]);
                     if (submit(ok, () => {})) {
                         pad.hidden = true;
                     } else {

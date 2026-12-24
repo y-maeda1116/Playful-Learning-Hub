@@ -110,7 +110,7 @@
                 lesson: [
                     { text: '町にあるもの', say: BUILDINGS.map(b => b[0]), fig: F => F.table(BUILDINGS.map(b => [`${b[2]} ${b[0]}`, b[1]])) },
                     { text: '場所を表すことば\n**in** … 中に　**on** … 上に（ふれて）　**under** … 下に　**by** … そばに', say: ['in the box', 'on the desk', 'under the chair', 'by the window'], ask: say('It\'s under the desk.', choice('ボールが 机の下にある。', 'It\'s under the desk.', ['It\'s on the desk.', 'It\'s in the desk.', 'It\'s by the desk.'], '**under** は「〜の下に」だね。', F => F.svg(260, 150, '机の下にボールがある', F.rect(40, 40, 180, 14, { fill: '#c9a36a' }), F.rect(52, 54, 10, 84, { fill: '#c9a36a' }), F.rect(198, 54, 10, 84, { fill: '#c9a36a' }), F.circle(130, 120, 18, { fill: '#e07a5f' })))) },
-                    { text: '道案内の 表現\n**Go straight.** … まっすぐ行って\n**Turn right at the corner.** … 角を 右に曲がって\n**Turn left.** … 左に曲がって\n**You can see it on your right.** … 右に見えますよ', say: ['Go straight.', 'Turn right at the corner.', 'Turn left.', 'You can see it on your right.'], ask: say('Turn left.', choice('「左に 曲がってください。」は？', 'Turn left.', ['Turn right.', 'Go straight.', 'Stop.'], '**left** が左、**right** が右だよ。')) },
+                    { text: '道案内の 表現\n**Go straight.** … まっすぐ行って\n**Turn right at the corner.** … {角|かど}を 右に曲がって\n**Turn left.** … 左に曲がって\n**You can see it on your right.** … 右に見えますよ', say: ['Go straight.', 'Turn right at the corner.', 'Turn left.', 'You can see it on your right.'], ask: say('Turn left.', choice('「左に 曲がってください。」は？', 'Turn left.', ['Turn right.', 'Go straight.', 'Stop.'], '**left** が左、**right** が右だよ。')) },
                 ],
                 questions: [
                     ...wordQuestions(BUILDINGS),
