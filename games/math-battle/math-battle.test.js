@@ -1,10 +1,45 @@
 import { describe, test, expect, beforeEach } from 'vitest';
 import fs from 'fs';
 import path from 'path';
-const { initMathBattleGame } = require('./math-battle.js');
+const { initMathBattleGame, createMathProblem, MATH_STORIES } = require('./math-battle.js');
 const { GameProgress } = require('../../shared/game-progress/game-progress.js');
 
 const html = fs.readFileSync(path.resolve(__dirname, '../../ages-7-8.html'), 'utf8');
+
+describe('createMathProblem', () => {
+  const evaluate = (a, op, b) => (op === '+' ? a + b : a - b);
+
+  test.each([[1, 20], [2, 100]])('レベル %i: 式と答えが合い、%i までの数で、答えはマイナスにならない', (level, max) => {
+    for (let i = 0; i < 500; i++) {
+      const { text, answer } = createMathProblem(level);
+      const [, a, op, b] = text.match(/^(\d+) ([+-]) (\d+) = \?$/);
+      expect(evaluate(Number(a), op, Number(b)), text).toBe(answer);
+      expect(Math.max(Number(a), Number(b), answer)).toBeLessThanOrEqual(max);
+      expect(answer).toBeGreaterThan(0);
+    }
+  });
+
+  test('レベル 3: □ に答えを入れると、式が正しくなる', () => {
+    for (let i = 0; i < 500; i++) {
+      const { text, answer } = createMathProblem(3);
+      expect(text.split('□')).toHaveLength(2);
+      const [, a, op, b, c] = text.replace('□', answer).match(/^(\d+) ([+-]) (\d+) = (\d+)$/);
+      expect(evaluate(Number(a), op, Number(b)), text).toBe(Number(c));
+    }
+  });
+
+  test('レベル 4: どのおはなしも、答えは 1 以上の整数で、説明の中に出てくる', () => {
+    const int = (min, max) => min + Math.floor(Math.random() * (max - min + 1));
+    for (const make of MATH_STORIES) {
+      for (let i = 0; i < 100; i++) {
+        const { text, answer, why } = make(int);
+        expect(Number.isInteger(answer) && answer > 0, text).toBe(true);
+        expect(why).toContain(String(answer));
+        expect(text).not.toMatch(/undefined|NaN/);
+      }
+    }
+  });
+});
 
 describe('Math Battle Game', () => {
   beforeEach(() => {
@@ -116,6 +151,21 @@ describe('Math Battle Game: 学習きろく', () => {
     if (monsterHp() > 0) {
       expect(progress.getStats('math-battle')).toBeNull();
     }
+  });
+
+  test('レベルを変えると、すぐにそのレベルの問題になる', () => {
+    document.querySelector('#math-battle-game [data-level="3"]').click();
+    expect(document.getElementById('problem-text').textContent).toContain('□');
+    expect(document.getElementById('math-speak-btn').hidden).toBe(true);
+    document.querySelector('#math-battle-game [data-level="4"]').click();
+    expect(document.getElementById('problem-text').textContent).toMatch(/？$/);
+    expect(document.getElementById('math-speak-btn').hidden).toBe(false);
+  });
+
+  test('3 回まちがえると答えを教える', () => {
+    const answer = solveCurrentProblem();
+    for (let i = 0; i < 3; i++) submit(answer + 50);
+    expect(document.getElementById('battle-message').textContent).toContain(`こたえは ${answer} だよ`);
   });
 
   test('gameProgress が読み込まれていないページでもゲームは動く', () => {

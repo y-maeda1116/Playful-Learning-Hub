@@ -26,13 +26,17 @@ The website is structured by age group, and each page bundles several games that
     *   Shape Puzzle (ずけいパズル) — find the pieces that make the shadow shape
     *   Biology Quiz (せいぶつクイズ) — 3 levels: names, how creatures live, surprising facts
     *   What Comes Next (つぎは なに？) — starts at level 2
+    *   Logic Puzzle (すいりパズル) — work out the answer from clues, 4 levels
+    *   Science Quiz (はかせクイズ) — body, earth and weather, space, how things work, society
 *   **7-8 years old (1st-2nd Grade):** Games to solidify foundational academic skills
-    *   Math Battle (算数バトル)
+    *   Math Battle (算数バトル) — 4 levels: up to 20, up to 100, find the missing number, word problems
     *   Multiplication Battle (九九バトル)
-    *   Kanji Puzzle (漢字パズル)
+    *   Kanji Puzzle (漢字パズル) — all grade 1 and 2 kanji: reading, choosing the kanji, putting parts together
     *   Word Relay (ことばリレー)
     *   Instrument Play (がっきたいきごう) — play piano and drums
-    *   Coding Game (プログラミングあそび) — arrange blocks to move the character
+    *   Coding Game (プログラミングあそび) — arrange blocks to move the character, 10 stages with rocks and repeats
+    *   Logic Puzzle (すいりパズル) — starts at level 2
+    *   Science Quiz (はかせクイズ)
 *   **9-10 years old (3rd-4th Grade):** Games that develop practical skills
     *   Fraction Pizza (分数ピザ)
     *   Multiplication Battle (九九バトル)
@@ -61,7 +65,7 @@ Progress is saved in the browser (`localStorage`) in two separate ways. Nothing 
 | Mechanism | Used by | Where it is shown |
 |---|---|---|
 | `shared/progress-tracker/` + `shared/progress-integration/` (per-character stats, badges, gamification) | Hiragana/Katakana learning (`games/hiragana-learning/`), on `ages-3-4.html` and `ages-5-6.html` | The learning summary on those pages |
-| `shared/game-progress/` (play count and correct/total answers per game) | Math Battle (`math-battle`), Multiplication Battle (`multiplication-battle`), Kanji Puzzle (`kanji-puzzle`), Clock Game (`clock-game`), Animal Sound Quiz (`quiz`), Classification Game (`classification-game`), Biology Quiz (`biology-quiz`), Hiragana/Katakana (`hiragana-learning`), Colors and Shapes (`color-shape-game`), What Comes Next (`pattern-game`) | "学習きろく" panel on `ages-1-2.html`, `ages-3-4.html`, `ages-5-6.html`, `ages-7-8.html`, `ages-9-10.html`, and `ages-11-12.html` |
+| `shared/game-progress/` (play count and correct/total answers per game) | Math Battle (`math-battle`), Multiplication Battle (`multiplication-battle`), Kanji Puzzle (`kanji-puzzle`), Clock Game (`clock-game`), Animal Sound Quiz (`quiz`), Classification Game (`classification-game`), Biology Quiz (`biology-quiz`), Hiragana/Katakana (`hiragana-learning`), Colors and Shapes (`color-shape-game`), What Comes Next (`pattern-game`), Logic Puzzle (`logic-puzzle`), Science Quiz (`science-quiz`) | "学習きろく" panel on `ages-1-2.html`, `ages-3-4.html`, `ages-5-6.html`, `ages-7-8.html`, `ages-9-10.html`, and `ages-11-12.html` |
 
 Known limitations:
 
@@ -83,7 +87,7 @@ Then add the game id to a `data-game-ids` list in the "学習きろく" element 
 
 ### Reviewing missed questions
 
-`shared/review-queue/` remembers missed questions in `localStorage` and brings one back every third question until it is answered correctly twice. The Animal Sound Quiz, Classification Game, Biology Quiz, Hiragana/Katakana, and Colors and Shapes games use it.
+`shared/review-queue/` remembers missed questions in `localStorage` and brings one back every third question until it is answered correctly twice. The Animal Sound Quiz, Classification Game, Biology Quiz, Hiragana/Katakana, Colors and Shapes, Kanji Puzzle, and Science Quiz games use it.
 
 ## Project Structure
 

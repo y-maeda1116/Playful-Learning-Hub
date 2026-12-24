@@ -28,6 +28,8 @@
         'hiragana-learning': 'ひらがな・カタカナ',
         'color-shape-game': 'いろ・かたち',
         'pattern-game': 'つぎは なに？',
+        'logic-puzzle': 'すいりパズル',
+        'science-quiz': 'はかせクイズ',
     };
 
     const isCount = (value) => Number.isInteger(value) && value >= 0;

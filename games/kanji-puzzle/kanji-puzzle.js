@@ -32,11 +32,15 @@ class KanjiPuzzle {
         this.progress = (typeof gameProgress !== 'undefined')
             ? gameProgress.createSession('kanji-puzzle', { flushEvery: 5 })
             : { answer() {}, flush() {}, dispose() {} };
+        // まちがえた漢字をあとでもう一度出す（shared/review-queue）
+        this.review = (typeof window !== 'undefined' && typeof window.createReviewQueue === 'function')
+            ? window.createReviewQueue('kanji-puzzle') : null;
+        this.nextTimer = null;
 
         this.difficultySettings = {
-            '7-8':   { grades: [1, 2], choicesCount: 4, types: ['reading'] },
-            '9-10':  { grades: [2, 3, 4], choicesCount: 4, types: ['reading', 'composition'] },
-            '11-12': { grades: [4, 5, 6], choicesCount: 4, types: ['reading', 'composition'] },
+            '7-8':   { grades: [1, 2], choicesCount: 4, types: ['reading', 'writing', 'composition'] },
+            '9-10':  { grades: [2, 3, 4], choicesCount: 4, types: ['reading', 'writing', 'composition'] },
+            '11-12': { grades: [4, 5, 6], choicesCount: 4, types: ['reading', 'writing', 'composition'] },
         };
 
         this.kanjiDatabase = kanjiDataModule.kanjiData;
@@ -82,6 +86,22 @@ class KanjiPuzzle {
         header.appendChild(this.gradeDisplay);
         this.container.appendChild(header);
 
+        const gradeSelector = document.createElement('div');
+        gradeSelector.className = 'level-selector';
+        gradeSelector.setAttribute('role', 'group');
+        gradeSelector.setAttribute('aria-label', '学年');
+        this.gradeButtons = this.difficultySettings[this.ageGroup].grades.map((grade) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'level-btn';
+            btn.dataset.grade = String(grade);
+            btn.textContent = `${grade}年の かんじ`;
+            btn.addEventListener('click', () => this.selectGrade(grade));
+            gradeSelector.appendChild(btn);
+            return btn;
+        });
+        this.container.appendChild(gradeSelector);
+
         this.questionArea = document.createElement('div');
         this.questionArea.className = 'kanji-question-area';
         this.container.appendChild(this.questionArea);
@@ -94,7 +114,23 @@ class KanjiPuzzle {
         this.feedbackArea.className = 'kanji-feedback';
         this.container.appendChild(this.feedbackArea);
 
+        this.nextButton = document.createElement('button');
+        this.nextButton.type = 'button';
+        this.nextButton.className = 'speak-btn';
+        this.nextButton.textContent = 'つぎへ ▶';
+        this.nextButton.hidden = true;
+        this.nextButton.addEventListener('click', () => this.startNewRound());
+        this.container.appendChild(this.nextButton);
+
         this.startNewGame();
+    }
+
+    /** 学年を自分で選ぶ */
+    selectGrade(grade) {
+        this.currentGrade = grade;
+        this.correctInLevel = 0;
+        this.updateDisplay();
+        this.startNewRound();
     }
 
     clearContainer(el) {
@@ -116,45 +152,69 @@ class KanjiPuzzle {
     startNewRound() {
         if (!this.isGameActive) return;
 
+        clearTimeout(this.nextTimer);
+        this.nextButton.hidden = true;
         this.roundAnswered = false;
         this.feedbackArea.textContent = '';
         const settings = this.difficultySettings[this.ageGroup];
         const type = settings.types[Math.floor(Math.random() * settings.types.length)];
 
-        if (type === 'reading') {
-            this.currentProblem = this.generateReadingProblem();
-        } else {
+        if (type === 'composition') {
             this.currentProblem = this.generateCompositionProblem();
+        } else {
+            this.currentProblem = this.generateReadingProblem(type);
         }
 
         this.renderProblem();
     }
 
-    generateReadingProblem() {
+    shuffle(array) {
+        const arr = array.slice();
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+    }
+
+    /** 今の学年の漢字を中心に、ときどき前の学年の漢字も出す。直前と同じ漢字は避ける */
+    pickTarget() {
+        const grade = this.kanjiDatabase[`grade${this.currentGrade}`] || [];
+        const pool = grade.length > 0 && Math.random() < 0.75 ? grade : this.getAvailableKanji();
+        const last = this.currentProblem && this.currentProblem.key;
+        const notLast = pool.filter(k => k.kanji !== last);
+        const candidates = this.review ? this.review.narrow(notLast, k => k.kanji) : notLast;
+        return candidates[Math.floor(Math.random() * candidates.length)];
+    }
+
+    /**
+     * 読み（reading: 漢字 → 読み）と、書き（writing: 読み → 漢字）の問題を作る
+     */
+    generateReadingProblem(type = 'reading') {
         const available = this.getAvailableKanji();
         if (available.length === 0) {
             return null;
         }
 
-        const target = available[Math.floor(Math.random() * available.length)];
-        const correctReading = target.reading.split('/')[0];
+        const target = this.pickTarget();
+        // 同じ読みの漢字はまちがいの選択肢にしない（花・鼻 など、答えが 2 つになる）
+        const seen = new Set([target.reading]);
+        const distractors = this.shuffle(available).filter(k => {
+            if (seen.has(k.reading)) return false;
+            seen.add(k.reading);
+            return true;
+        }).slice(0, 3);
 
-        const distractors = available
-            .filter(k => k.kanji !== target.kanji)
-            .sort(() => Math.random() - 0.5)
-            .slice(0, 3)
-            .map(k => k.reading.split('/')[0]);
-
-        const choices = [correctReading, ...distractors]
-            .sort(() => Math.random() - 0.5);
-
+        const isWriting = type === 'writing';
+        const label = k => (isWriting ? k.kanji : k.reading);
         return {
-            type: 'reading',
-            display: target.kanji,
-            hint: target.hint,
-            meaning: target.meaning,
-            answer: correctReading,
-            choices,
+            type: isWriting ? 'writing' : 'reading',
+            key: target.kanji,
+            display: isWriting ? target.reading : target.kanji,
+            example: isWriting ? target.example.replace(target.kanji, `【${target.reading}】`) : target.example,
+            explanation: `${target.example}（${target.kanji} = ${target.reading}）`,
+            answer: label(target),
+            choices: this.shuffle([target, ...distractors].map(label)),
         };
     }
 
@@ -169,21 +229,18 @@ class KanjiPuzzle {
 
         const target = available[Math.floor(Math.random() * available.length)];
 
-        const distractors = this.getAvailableKanji()
-            .filter(k => k.kanji !== target.result)
-            .sort(() => Math.random() - 0.5)
+        const distractors = this.shuffle(this.getAvailableKanji().filter(k => k.kanji !== target.result))
             .slice(0, 3)
             .map(k => k.kanji);
 
-        const choices = [target.result, ...distractors]
-            .sort(() => Math.random() - 0.5);
-
         return {
             type: 'composition',
+            key: target.result,
             display: `${target.left} + ${target.right}`,
             hint: target.hint,
+            explanation: `${target.left} と ${target.right} で ${target.result}（${target.hint}）`,
             answer: target.result,
-            choices,
+            choices: this.shuffle([target.result, ...distractors]),
         };
     }
 
@@ -192,36 +249,22 @@ class KanjiPuzzle {
 
         this.clearContainer(this.questionArea);
 
-        if (this.currentProblem.type === 'reading') {
-            const kanjiChar = document.createElement('div');
-            kanjiChar.className = 'kanji-display-char';
-            kanjiChar.textContent = this.currentProblem.display;
-            this.questionArea.appendChild(kanjiChar);
-
-            const meaningEl = document.createElement('div');
-            meaningEl.className = 'kanji-hint';
-            meaningEl.textContent = `${this.currentProblem.hint} ${this.currentProblem.meaning}`;
-            this.questionArea.appendChild(meaningEl);
-
-            const prompt = document.createElement('p');
-            prompt.className = 'kanji-prompt';
-            prompt.textContent = 'この漢字の読み方は？';
-            this.questionArea.appendChild(prompt);
+        const { type, display, example, hint } = this.currentProblem;
+        const add = (className, text, tag = 'div') => {
+            const el = document.createElement(tag);
+            el.className = className;
+            el.textContent = text;
+            this.questionArea.appendChild(el);
+        };
+        if (type === 'composition') {
+            add('kanji-composition-display', display);
+            add('kanji-hint', `ヒント: ${hint}`);
+            add('kanji-prompt', 'くみあわせて できる かんじは？', 'p');
         } else {
-            const compDisplay = document.createElement('div');
-            compDisplay.className = 'kanji-composition-display';
-            compDisplay.textContent = this.currentProblem.display;
-            this.questionArea.appendChild(compDisplay);
-
-            const hintEl = document.createElement('div');
-            hintEl.className = 'kanji-hint';
-            hintEl.textContent = `ヒント: ${this.currentProblem.hint}`;
-            this.questionArea.appendChild(hintEl);
-
-            const prompt = document.createElement('p');
-            prompt.className = 'kanji-prompt';
-            prompt.textContent = '組み合わせてできる漢字は？';
-            this.questionArea.appendChild(prompt);
+            add('kanji-display-char', display);
+            add('kanji-example', example);
+            add('kanji-prompt', type === 'reading'
+                ? `「${display}」は なんと よむ？` : `【${display}】は どの かんじ？`, 'p');
         }
 
         this.clearContainer(this.choicesArea);
@@ -241,12 +284,14 @@ class KanjiPuzzle {
         this.totalQuestions++;
         const isCorrect = selected === this.currentProblem.answer;
         this.progress.answer(isCorrect);
+        if (this.review && this.currentProblem.key) this.review.record(this.currentProblem.key, isCorrect);
+        const explanation = this.currentProblem.explanation || '';
 
         if (isCorrect) {
             this.score++;
             this.correctInLevel++;
             buttonElement.classList.add('correct');
-            this.feedbackArea.textContent = 'せいかい！すばらしい！ ✨';
+            this.feedbackArea.textContent = `せいかい！ ✨ ${explanation}`;
             this.feedbackArea.style.color = '#2e7d32';
 
             if (this.correctInLevel >= this.correctThreshold) {
@@ -254,17 +299,21 @@ class KanjiPuzzle {
             }
         } else {
             buttonElement.classList.add('incorrect');
-            this.feedbackArea.textContent = `ざんねん... こたえは「${this.currentProblem.answer}」です 💪`;
+            this.feedbackArea.textContent = `ざんねん... こたえは「${this.currentProblem.answer}」だよ。${explanation}`;
             this.feedbackArea.style.color = '#c62828';
         }
 
         this.updateDisplay();
 
-        setTimeout(() => {
-            if (this.isGameActive) {
-                this.startNewRound();
-            }
-        }, 1500);
+        if (isCorrect) {
+            this.nextTimer = setTimeout(() => this.startNewRound(), 2000);
+        } else {
+            // 正しい答えをよく見てから、自分で進む
+            this.choicesArea.querySelectorAll('button').forEach((btn) => {
+                if (btn.textContent === this.currentProblem.answer) btn.classList.add('correct');
+            });
+            this.nextButton.hidden = false;
+        }
     }
 
     advanceGrade() {
@@ -274,7 +323,7 @@ class KanjiPuzzle {
         if (this.currentGrade < maxGrade) {
             this.currentGrade++;
             this.correctInLevel = 0;
-            this.feedbackArea.textContent = `小学${this.currentGrade}年にレベルアップ！ 🎉`;
+            this.feedbackArea.textContent += ` 小学${this.currentGrade}年に レベルアップ！ 🎉`;
         }
     }
 
@@ -285,6 +334,9 @@ class KanjiPuzzle {
         if (this.gradeDisplay) {
             this.gradeDisplay.textContent = `小学${this.currentGrade}年`;
         }
+        (this.gradeButtons || []).forEach((btn) => {
+            btn.setAttribute('aria-pressed', String(btn.dataset.grade === String(this.currentGrade)));
+        });
     }
 
     getProgress() {
@@ -300,6 +352,7 @@ class KanjiPuzzle {
         this.progress.flush();
         this.progress.dispose();
         this.isGameActive = false;
+        clearTimeout(this.nextTimer);
         if (this.container) {
             this.clearContainer(this.container);
         }

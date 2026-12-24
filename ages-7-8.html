@@ -22,7 +22,7 @@
                         aria-label="算数バトル">
                     <span class="game-icon" aria-hidden="true">⚔️</span>
                     <span class="game-title">算数バトル</span>
-                    <span class="game-description">たしざんひきざん</span>
+                    <span class="game-description">たしざん・ひきざん・おはなし</span>
                 </button>
                 <button id="kuku-battle-btn" class="game-nav-button"
                         role="tab" aria-selected="false" aria-controls="kuku-battle-section"
@@ -58,6 +58,20 @@
                     <span class="game-icon" aria-hidden="true">🧩</span>
                     <span class="game-title">プログラミング</span>
                     <span class="game-description">ブロックでうごかそう</span>
+                </button>
+                <button id="logic-puzzle-btn" class="game-nav-button"
+                        role="tab" aria-selected="false" aria-controls="logic-puzzle-section"
+                        aria-label="すいりパズル - ヒントから かんがえよう">
+                    <span class="game-icon" aria-hidden="true">🕵️</span>
+                    <span class="game-title">すいりパズル</span>
+                    <span class="game-description">ヒントから かんがえよう</span>
+                </button>
+                <button id="science-quiz-btn" class="game-nav-button"
+                        role="tab" aria-selected="false" aria-controls="science-quiz-section"
+                        aria-label="はかせクイズ - せかいの ふしぎを しろう">
+                    <span class="game-icon" aria-hidden="true">🔬</span>
+                    <span class="game-title">はかせクイズ</span>
+                    <span class="game-description">せかいの ふしぎを しろう</span>
                 </button>
             </div>
         </div>
@@ -101,8 +115,20 @@
             <div id="coding-game"></div>
         </div>
 
+        <!-- すいりパズルセクション -->
+        <div id="logic-puzzle-section" class="game-section"
+             role="tabpanel" aria-labelledby="logic-puzzle-btn" aria-hidden="true">
+            <div id="logic-puzzle" data-start-level="2"></div>
+        </div>
+
+        <!-- はかせクイズセクション -->
+        <div id="science-quiz-section" class="game-section"
+             role="tabpanel" aria-labelledby="science-quiz-btn" aria-hidden="true">
+            <div id="science-quiz"></div>
+        </div>
+
         <div id="game-progress-summary" class="game-progress-summary" role="complementary" aria-label="学習きろく" aria-live="polite"
-             data-game-progress-summary data-game-ids="math-battle,multiplication-battle,kanji-puzzle"></div>
+             data-game-progress-summary data-game-ids="math-battle,multiplication-battle,kanji-puzzle,logic-puzzle,science-quiz"></div>
 
         <a href="index.html" class="back-link">トップにもどる</a>
     </main>
@@ -112,6 +138,8 @@
     </footer>
 
     <script src="shared/game-progress/game-progress.js"></script>
+    <script src="shared/speech/speech.js"></script>
+    <script src="shared/review-queue/review-queue.js"></script>
 
     <script src="games/math-battle/math-battle.js"></script>
     <script src="games/multiplication-battle/multiplication-battle.js"></script>
@@ -120,6 +148,8 @@
     <script src="games/word-relay/word-relay.js"></script>
     <script src="games/instrument-sim/instrument-sim.js"></script>
     <script src="games/coding-game/coding-game.js"></script>
+    <script src="games/logic-puzzle/logic-puzzle.js"></script>
+    <script src="games/science-quiz/science-quiz.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             var kanjiPuzzleInstance = null;
@@ -166,6 +196,13 @@
             });
             document.getElementById('coding-game-btn').addEventListener('click', function() {
                 switchToGame('coding-game');
+            });
+
+            document.getElementById('logic-puzzle-btn').addEventListener('click', function() {
+                switchToGame('logic-puzzle');
+            });
+            document.getElementById('science-quiz-btn').addEventListener('click', function() {
+                switchToGame('science-quiz');
             });
 
             switchToGame('math-battle');

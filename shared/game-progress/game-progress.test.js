@@ -277,8 +277,8 @@ describe('年齢ページへの組み込み', () => {
     const pages = {
         'ages-1-2.html': ['quiz', 'color-shape-game'],
         'ages-3-4.html': ['classification-game', 'pattern-game', 'hiragana-learning'],
-        'ages-5-6.html': ['hiragana-learning', 'clock-game', 'biology-quiz', 'pattern-game'],
-        'ages-7-8.html': ['math-battle', 'multiplication-battle', 'kanji-puzzle'],
+        'ages-5-6.html': ['hiragana-learning', 'clock-game', 'biology-quiz', 'pattern-game', 'logic-puzzle', 'science-quiz'],
+        'ages-7-8.html': ['math-battle', 'multiplication-battle', 'kanji-puzzle', 'logic-puzzle', 'science-quiz'],
         'ages-9-10.html': ['multiplication-battle', 'kanji-puzzle'],
         'ages-11-12.html': ['kanji-puzzle'],
     };
