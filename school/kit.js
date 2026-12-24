@@ -4,6 +4,7 @@
  *
  * 文章の書き方
  * - {海|うみ}  … ふりがなを自分で決める
+ * - {海|-}     … ふりがなを付けない（読みを答える問題で使う）
  * - [3/5]      … 分数を縦に並べて見せる
  * - **ことば** … 太字
  * - それ以外の漢字は FURIGANA（school/furigana.js）の読みを、習っていない字にだけ付ける
@@ -23,7 +24,7 @@
         { id: 'english', emoji: '🔤', label: () => '英語' },
     ];
     /** 公開しているコース。ファイルは school/courses/<id>.js */
-    const COURSES = ['math-3', 'science-3', 'math-4', 'science-4'];
+    const COURSES = ['math-3', 'science-3', 'japanese-3', 'math-4', 'science-4', 'japanese-4'];
 
     // ---- 乱数 ----
     const R = {
@@ -55,6 +56,43 @@
         ({ type: 'number', text, fields: fields.map(([before, answer, after]) => ({ before, answer: round(answer), after })), why, fig });
     /** 正しい順番に並べる問題。items は正しい順 */
     const order = (text, items, why, fig) => ({ type: 'order', text, items: items.map(String), why, fig });
+
+    /** 読む文章（passage）を、問題の上に付ける */
+    const withPassage = (passage, questions) => questions.map(q => ({ ...q, passage }));
+    /** 英語の音を付ける。listen なら、文字を見せずに聞きとる問題になる */
+    const say = (english, q) => ({ ...q, say: english });
+    const listen = (english, q) => ({ ...q, say: english, listen: true });
+
+    /**
+     * 漢字のユニットを作る
+     * words は「漢字:[ことば]の前後の文:よみ」を空白で区切ったもの。例 悪:[悪い]天気:わるい
+     */
+    function kanjiUnit({ words, lesson, ...unit }) {
+        const list = words.trim().split(/\s+/).map(entry => {
+            const [kanji, phrase, reading] = entry.split(':');
+            const [before, word, after] = phrase.split(/[[\]]/);
+            return { kanji, before, word, after, reading };
+        });
+        const kana = w => (/[ぁ-ん]$/.test(w.word) ? w.word.slice(-1) : '');
+        const askReading = w => {
+            const others = R.shuffle(list.filter(o => o.reading !== w.reading));
+            // 送りがなが同じことばを先に使うと、送りがなだけでは答えが決まらない
+            const near = [...others.filter(o => kana(o) === kana(w)), ...others.filter(o => kana(o) !== kana(w))];
+            return choice(`${w.before}**{${w.word}|-}**${w.after}\n太い字の 読み方は？`, w.reading, [...new Set(near.map(o => o.reading))].slice(0, 3), `「{${w.word}|-}」は「${w.reading}」と読むよ。`);
+        };
+        const askWriting = w => {
+            const others = R.shuffle(list.filter(o => o.kanji !== w.kanji && !w.word.includes(o.kanji))).slice(0, 3);
+            return choice(`${w.before}**${w.reading}**${w.after}\n太い字を 漢字で書くと？`, `{${w.word}|-}`, others.map(o => `{${w.word.replace(w.kanji, o.kanji)}|-}`), `「${w.reading}」は「{${w.word}|-}」と書くよ。`);
+        };
+        const groups = Array.from({ length: 8 }, (_, i) => list.filter((_w, k) => k % 8 === i));
+        const half = Math.ceil(list.length / 2);
+        const words2 = part => part.map(w => `{${w.word}|${w.reading}}`).join(' ・ ');
+        return {
+            ...unit, words: list,
+            lesson: [...lesson, { text: `**このユニットの漢字（1）**\n${words2(list.slice(0, half))}` }, { text: `**このユニットの漢字（2）**\n${words2(list.slice(half))}` }],
+            questions: groups.map(group => r => (r.int(0, 1) ? askReading : askWriting)(r.pick(group))),
+        };
+    }
 
     /** ユニットの問題の素（問題そのもの、または問題を作る関数）から、問題を 1 つ作る */
     const makeQuestion = source => (typeof source === 'function' ? source(R) : source);
@@ -143,7 +181,7 @@
         const plain = s => { if (s) splitReadings(s).forEach(p => tokens.push({ ...p, bold })); };
         for (const m of text.matchAll(pattern)) {
             plain(text.slice(last, m.index));
-            if (m[1]) tokens.push({ text: m[1], ruby: m[2], bold });
+            if (m[1]) tokens.push(m[2] === '-' ? { text: m[1], secret: true, bold } : { text: m[1], ruby: m[2], bold });
             else if (m[3]) tokens.push({ top: m[3], bottom: m[4], bold });
             else if (m[5]) bold = !bold;
             else tokens.push({ br: true });
@@ -193,7 +231,7 @@
     const plainText = text => parse(String(text)).map(t => (t.br ? ' ' : t.top ? `${t.top}/${t.bottom}` : t.text)).join('');
     /** 読み上げ用の文章 */
     const speechText = text => parse(String(text))
-        .map(t => (t.br ? '。' : t.top ? `${t.bottom}ぶんの${t.top}` : t.ruby || t.text)).join('')
+        .map(t => (t.br ? '。' : t.top ? `${t.bottom}ぶんの${t.top}` : t.secret ? 'この漢字' : t.ruby || t.text)).join('')
         .replace(/×/g, 'かける').replace(/÷/g, 'わる').replace(/[−-](?=\s*[\d□])/g, 'ひく')
         .replace(/＋|\+/g, 'たす').replace(/=/g, 'は').replace(/□/g, 'しかく').replace(/→/g, '、');
 
@@ -203,7 +241,7 @@
     const getCourse = id => registered.get(id);
 
     const SchoolKit = {
-        GRADES, SUBJECTS, COURSES, R, round, choice, number, numbers, order, makeQuestion, createDealer,
+        GRADES, SUBJECTS, COURSES, R, round, choice, number, numbers, order, withPassage, say, listen, kanjiUnit, makeQuestion, createDealer,
         setReader, splitReadings, parse, fill, plainText, speechText, register, getCourse,
     };
     if (typeof window !== 'undefined') window.SchoolKit = SchoolKit;

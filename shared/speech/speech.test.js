@@ -19,6 +19,8 @@ describe('speakJapanese', () => {
         };
         expect(speakJapanese('いぬ')).toBe(true);
         expect(calls).toEqual(['cancel', 'ja-JP:いぬ']);
+        speakJapanese('dog', { lang: 'en-US' });
+        expect(calls.at(-1)).toBe('en-US:dog');
     });
 
     test('読み上げに失敗しても例外を投げない', () => {

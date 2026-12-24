@@ -2,7 +2,7 @@
 // スマホ（Pixel 7 の画面サイズ・タッチ操作）で遊べることを確かめる
 const { test, expect, AGE_PAGES } = require('./helpers');
 
-for (const href of ['index.html', 'school.html', 'school.html#math-4', 'school.html#math-3/ookiikazu', 'school.html#science-4/tenki', ...AGE_PAGES]) {
+for (const href of ['index.html', 'school.html', 'school.html#math-4', 'school.html#math-3/ookiikazu', 'school.html#science-4/tenki', 'school.html#japanese-3/yomitoru', ...AGE_PAGES]) {
   test(`${href}: スマホ幅で横にはみ出さない`, async ({ page, pageErrors }) => {
     await page.goto(`/${href}`);
     const { overflow, culprits } = await page.evaluate(() => {

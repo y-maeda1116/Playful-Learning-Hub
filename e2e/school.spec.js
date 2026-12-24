@@ -50,7 +50,7 @@ test('がっこうコース: バトルに勝つと星が付き、開き直して
     await page.locator('.school-next').click();
     if (await page.locator('.win').isVisible()) break;
   }
-  await expect(page.locator('.win')).toContainText('勝った');
+  await expect(page.locator('.win')).toContainText('なかまになったよ');
   await page.goto('/school.html#science-3');
   await expect(page.locator('a[href="#science-3/denki"] .school-stars')).toHaveText('★★★');
   expect(pageErrors).toEqual([]);

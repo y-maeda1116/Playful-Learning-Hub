@@ -49,7 +49,7 @@
         function h(tag, className, ...children) {
             const node = document.createElement(tag);
             if (className) node.className = className;
-            children.flat().forEach(child => {
+            children.flat(2).forEach(child => {
                 if (typeof child === 'string') {
                     node.appendChild(Kit.fill(document.createElement('span'), child));
                 } else if (child) {
@@ -78,12 +78,24 @@
             const node = button('speak-btn', '🔊 きく', () => window.speakJapanese(Kit.speechText(text)));
             return node;
         }
+        /** 英語の発音を聞くボタン */
+        function englishButton(text) {
+            if (typeof window.speakJapanese !== 'function') return null;
+            return button('speak-btn', `🔊 ${text}`, () => window.speakJapanese(text, { lang: 'en-US', rate: 0.8, pitch: 1.1 }));
+        }
+        /** 聞きとり問題のボタン。音が出ない所でも答えられるように、文字も見られる */
+        function listenView(text) {
+            const reveal = button('school-sub-btn', '👀 文字で見る', () => { reveal.replaceWith(h('p', 'school-text', text)); });
+            const play = englishButton(text);
+            if (play) play.textContent = '🔊 英語をきく';
+            return h('div', 'school-listen', play, reveal);
+        }
         const starText = count => '★'.repeat(count) + '☆'.repeat(3 - count);
 
         function show(...children) {
             if (window.speechSynthesis) window.speechSynthesis.cancel();
             root.textContent = '';
-            root.append(...children.flat().filter(Boolean));
+            root.append(...children.flat(2).filter(Boolean));
             const heading = root.querySelector('h2');
             if (heading) {
                 heading.tabIndex = -1;
@@ -322,8 +334,11 @@
                 Promise.resolve().then(() => { if (inputs[0].isConnected) inputs[0].focus({ preventScroll: true }); });
             }
 
-            const speech = q.type === 'choice' ? `${q.text}\n${[q.answer, ...q.wrongs].sort().join('\n')}` : q.text;
-            return h('div', 'school-question', h('p', 'school-text', q.text), figure(q.fig), speakButton(speech), area, feedback, next);
+            const readOptions = q.type === 'choice' && ![q.answer, ...q.wrongs].some(o => o.includes('|-}'));
+            const speech = readOptions && !q.say ? `${q.text}\n${[q.answer, ...q.wrongs].sort().join('\n')}` : q.text;
+            return h('div', 'school-question', q.passage && [h('p', 'school-passage', q.passage), speakButton(q.passage)],
+                h('p', 'school-text', q.text), figure(q.fig), speakButton(speech),
+                q.say && (q.listen ? listenView(q.say) : englishButton(q.say)), area, feedback, next);
         }
 
         // ---- かいせつ ----
@@ -387,7 +402,9 @@
             show(unitHeader(course, unit, 0),
                 h('div', 'school-panel',
                     h('p', 'school-count', `${index + 1} / ${unit.lesson.length}`),
-                    slide.text && h('p', 'school-text', slide.text), slide.text && speakButton(slide.text), figure(slide.fig),
+                    slide.text && h('p', 'school-text', slide.text), slide.text && speakButton(slide.text),
+                    slide.passage && [h('p', 'school-passage', slide.passage), speakButton(slide.passage)],
+                    slide.say && h('div', 'school-listen', slide.say.map(englishButton)), figure(slide.fig),
                     slide.lab && labView(slide.lab), slide.test && testView(slide.test), body, !body && next,
                     index > 0 && button('school-sub-btn', 'まえへ', () => showLesson(course, unit, index - 1))),
                 backToCourse(course));
