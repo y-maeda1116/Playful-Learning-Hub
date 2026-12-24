@@ -10,8 +10,8 @@ const courses = [
     require('./courses/social-3.js'), require('./courses/english-3.js'),
     require('./courses/math-4.js'), require('./courses/science-4.js'), require('./courses/japanese-4.js'),
     require('./courses/social-4.js'), require('./courses/english-4.js'),
-    require('./courses/math-5.js'), require('./courses/science-5.js'), require('./courses/japanese-5.js'),
-    require('./courses/math-6.js'), require('./courses/science-6.js'), require('./courses/japanese-6.js'),
+    require('./courses/math-5.js'), require('./courses/science-5.js'), require('./courses/japanese-5.js'), require('./courses/social-5.js'), require('./courses/english-5.js'),
+    require('./courses/math-6.js'), require('./courses/science-6.js'), require('./courses/japanese-6.js'), require('./courses/social-6.js'), require('./courses/english-6.js'),
 ];
 const units = courses.flatMap(course => course.units.map(unit => ({ name: `${course.id}/${unit.id}`, course, unit })));
 const HAN = /\p{Script=Han}/u;
@@ -177,6 +177,19 @@ describe('算数の答えを、問題文から計算しなおす', () => {
         const found = all.filter(({ q }) => q.type === 'order' && /^小さい じゅん/.test(q.text) && q.items.every(i => !Number.isNaN(value(i))));
         expect(found.length).toBeGreaterThan(300);
         found.forEach(({ q }) => q.items.slice(1).forEach((item, i) => expect(value(item), q.items.join(' ')).toBeGreaterThan(value(q.items[i]))));
+    });
+});
+
+describe('6年社会の人物', () => {
+    // 学習指導要領（第6学年社会）が、取り上げる人物の例に挙げる 42 人
+    const NAMES = '卑弥呼 聖徳太子 小野妹子 中大兄皇子 中臣鎌足 聖武天皇 行基 鑑真 藤原道長 紫式部 清少納言 平清盛 源頼朝 源義経 北条時宗 足利義満 足利義政 雪舟 ザビエル 織田信長 豊臣秀吉 徳川家康 徳川家光 近松門左衛門 歌川広重 本居宣長 杉田玄白 伊能忠敬 ペリー 勝海舟 西郷隆盛 大久保利通 木戸孝允 明治天皇 福沢諭吉 大隈重信 板垣退助 伊藤博文 陸奥宗光 東郷平八郎 小村寿太郎 野口英世'.split(' ');
+
+    test('42 人すべてを、人物の表で紹介する', () => {
+        const units = courses.find(c => c.id === 'social-6').units;
+        const shown = units.flatMap(u => u.lesson).filter(s => s.fig).map(s => s.fig(Figures)).filter(f => f.tagName === 'TABLE')
+            .flatMap(t => [...t.querySelectorAll('tr th:first-child')].map(cell => { cell.querySelectorAll('rt').forEach(rt => rt.remove()); return cell.textContent; }));
+        expect(NAMES).toHaveLength(42);
+        expect(NAMES.filter(n => !shown.includes(n))).toEqual([]);
     });
 });
 
