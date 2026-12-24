@@ -4180,3 +4180,11 @@ footer {
     background: #2c5475;
     color: #fff;
 }
+
+.shape-choice-btn:disabled {
+    opacity: 0.4;
+}
+
+.shape-choice-btn svg {
+    max-width: 100%;
+}

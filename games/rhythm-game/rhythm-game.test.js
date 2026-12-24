@@ -62,4 +62,48 @@ describe('initRhythmGame', () => {
         expect(score).not.toBeNull();
         expect(score.textContent).toContain('スコア: 0');
     });
+
+    describe('遊びかた', () => {
+        const lit = () => [...container.querySelectorAll('.rhythm-button')].findIndex(b => b.classList.contains('lit'));
+        const press = i => container.querySelectorAll('.rhythm-button')[i].click();
+        const score = () => document.getElementById('rhythm-score-display').textContent;
+
+        beforeEach(() => vi.useFakeTimers());
+        afterEach(() => vi.useRealTimers());
+
+        /** お手本を最後まで見て、光った順番を返す */
+        const watch = (count) => {
+            const order = [];
+            for (let i = 0; i < count; i++) {
+                vi.advanceTimersByTime(700);
+                order.push(lit());
+            }
+            vi.advanceTimersByTime(700);
+            return order;
+        };
+
+        test('「はじめる」を押すまで始まらず、お手本は 1 つから始まる', () => {
+            initRhythmGame();
+            vi.advanceTimersByTime(5000);
+            expect(lit()).toBe(-1);
+            document.getElementById('rhythm-start-btn').click();
+            const [first] = watch(1);
+            press(first);
+            expect(score()).toBe('スコア: 1');
+            vi.advanceTimersByTime(1000);
+            expect(watch(2)[0]).toBe(first);
+        });
+
+        test('まちがえると、同じお手本をもう一度見られる', () => {
+            initRhythmGame();
+            document.getElementById('rhythm-start-btn').click();
+            const [first] = watch(1);
+            press((first + 1) % 4);
+            // 待っている間に押しても数えない
+            press(first);
+            expect(score()).toBe('スコア: 0');
+            vi.advanceTimersByTime(1500);
+            expect(watch(1)).toEqual([first]);
+        });
+    });
 });

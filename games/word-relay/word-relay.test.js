@@ -3,7 +3,7 @@
  * Tests for WordRelayGame
  */
 
-const { initWordRelayGame } = require('./word-relay.js');
+const { initWordRelayGame, WORD_RELAY_EASY, WORD_RELAY_MEDIUM } = require('./word-relay.js');
 
 describe('initWordRelayGame', () => {
     let container;
@@ -87,5 +87,24 @@ describe('initWordRelayGame', () => {
 
         const scoreDisplay = container.querySelector('.word-relay-score');
         expect(scoreDisplay.textContent).toContain('チェーン:');
+    });
+
+    test.each([['やさしい', WORD_RELAY_EASY], ['ふつう', WORD_RELAY_MEDIUM]])(
+        '%s: しりとりが行き止まりにならず、ことばの重複もない', (_, words) => {
+            expect(new Set(words.map(w => w.word)).size).toBe(words.length);
+            const safe = words.filter(w => !w.word.endsWith('ん'));
+            const starts = new Set(safe.map(w => w.word[0]));
+            const deadEnds = safe.filter(w => !starts.has(w.word.at(-1))).map(w => w.word);
+            expect(deadEnds).toEqual([]);
+        });
+
+    test('続くことばは、「ん」で終わるものを除いて 1 つだけ', () => {
+        for (let i = 0; i < 50; i++) {
+            initWordRelayGame();
+            const target = container.querySelector('.word-relay-next-char').textContent.match(/「(.)」/)[1];
+            const words = [...container.querySelectorAll('.word-relay-choice-btn')].map(b => b.textContent.split(' ')[1]);
+            expect(words).toHaveLength(4);
+            expect(words.filter(w => w.startsWith(target) && !w.endsWith('ん'))).toHaveLength(1);
+        }
     });
 });

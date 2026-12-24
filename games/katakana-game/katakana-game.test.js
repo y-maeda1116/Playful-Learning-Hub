@@ -86,4 +86,14 @@ describe('initKatakanaGame', () => {
         const feedback = container.querySelector('.katakana-feedback');
         expect(feedback.textContent).toContain('せいかい');
     });
+
+    test('答えたあとに連打しても、スコアは 1 回しか増えない', () => {
+        initKatakanaGame();
+        const kata = container.querySelector('.katakana-display-char').textContent;
+        const hiragana = String.fromCharCode(kata.charCodeAt(0) - 0x60);
+        const button = [...container.querySelectorAll('.katakana-choice-btn')].find(b => b.textContent === hiragana);
+        button.click();
+        button.click();
+        expect(container.querySelector('.katakana-score').textContent).toBe('スコア: 1');
+    });
 });

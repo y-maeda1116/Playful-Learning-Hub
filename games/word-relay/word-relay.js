@@ -3,6 +3,100 @@
  * Word Relay (Shiritori) Game for ages 5-8
  */
 
+/**
+ * しりとりに使うことば。「ん」で終わらないことばの最後の文字には、
+ * 同じ難易度の中に、続けられることば（「ん」で終わらないもの）がかならずある
+ */
+const WORD_RELAY_EASY = [
+    { word: 'いぬ', emoji: '🐶' },
+    { word: 'ぬりえ', emoji: '🖍️' },
+    { word: 'ぬいぐるみ', emoji: '🧸' },
+    { word: 'えき', emoji: '🚉' },
+    { word: 'きつね', emoji: '🦊' },
+    { word: 'きのこ', emoji: '🍄' },
+    { word: 'きりん', emoji: '🦒' },
+    { word: 'ねこ', emoji: '🐱' },
+    { word: 'ねずみ', emoji: '🐭' },
+    { word: 'こあら', emoji: '🐨' },
+    { word: 'こおり', emoji: '🧊' },
+    { word: 'らっこ', emoji: '🦦' },
+    { word: 'らいおん', emoji: '🦁' },
+    { word: 'りす', emoji: '🐿️' },
+    { word: 'りんご', emoji: '🍎' },
+    { word: 'りぼん', emoji: '🎀' },
+    { word: 'ごりら', emoji: '🦍' },
+    { word: 'ごみばこ', emoji: '🗑️' },
+    { word: 'すいか', emoji: '🍉' },
+    { word: 'すし', emoji: '🍣' },
+    { word: 'すずめ', emoji: '🐦' },
+    { word: 'かさ', emoji: '☂️' },
+    { word: 'かに', emoji: '🦀' },
+    { word: 'かめ', emoji: '🐢' },
+    { word: 'かい', emoji: '🐚' },
+    { word: 'さかな', emoji: '🐟' },
+    { word: 'さくら', emoji: '🌸' },
+    { word: 'さい', emoji: '🦏' },
+    { word: 'にわとり', emoji: '🐔' },
+    { word: 'にく', emoji: '🥩' },
+    { word: 'めがね', emoji: '👓' },
+    { word: 'いちご', emoji: '🍓' },
+    { word: 'いか', emoji: '🦑' },
+    { word: 'いす', emoji: '🪑' },
+    { word: 'いるか', emoji: '🐬' },
+    { word: 'なす', emoji: '🍆' },
+    { word: 'なし', emoji: '🍐' },
+    { word: 'しか', emoji: '🦌' },
+    { word: 'しまうま', emoji: '🦓' },
+    { word: 'まいく', emoji: '🎤' },
+    { word: 'まくら', emoji: '🛏️' },
+    { word: 'くま', emoji: '🐻' },
+    { word: 'くじら', emoji: '🐳' },
+    { word: 'くつした', emoji: '🧦' },
+    { word: 'くり', emoji: '🌰' },
+    { word: 'くも', emoji: '☁️' },
+    { word: 'たこ', emoji: '🐙' },
+    { word: 'たいこ', emoji: '🥁' },
+    { word: 'みかん', emoji: '🍊' },
+    { word: 'みみ', emoji: '👂' },
+    { word: 'みつばち', emoji: '🐝' },
+    { word: 'ちきゅう', emoji: '🌏' },
+    { word: 'うし', emoji: '🐮' },
+    { word: 'うま', emoji: '🐴' },
+    { word: 'うみ', emoji: '🌊' },
+    { word: 'もり', emoji: '🌲' },
+    { word: 'もも', emoji: '🍑' },
+];
+
+const WORD_RELAY_MEDIUM = [
+    ...WORD_RELAY_EASY,
+    { word: 'てぶくろ', emoji: '🧤' },
+    { word: 'ろうそく', emoji: '🕯️' },
+    { word: 'ろけっと', emoji: '🚀' },
+    { word: 'つき', emoji: '🌙' },
+    { word: 'はな', emoji: '🌷' },
+    { word: 'はさみ', emoji: '✂️' },
+    { word: 'ひこうき', emoji: '✈️' },
+    { word: 'ふうせん', emoji: '🎈' },
+    { word: 'ふね', emoji: '🚢' },
+    { word: 'ほし', emoji: '⭐' },
+    { word: 'とまと', emoji: '🍅' },
+    { word: 'とけい', emoji: '⏰' },
+    { word: 'あり', emoji: '🐜' },
+    { word: 'おにぎり', emoji: '🍙' },
+    { word: 'おばけ', emoji: '👻' },
+    { word: 'けむし', emoji: '🐛' },
+    { word: 'そり', emoji: '🛷' },
+    { word: 'やま', emoji: '⛰️' },
+    { word: 'ゆきだるま', emoji: '⛄' },
+    { word: 'よっと', emoji: '⛵' },
+    { word: 'わに', emoji: '🐊' },
+    { word: 'くつ', emoji: '👟' },
+    { word: 'さいころ', emoji: '🎲' },
+    { word: 'たいよう', emoji: '☀️' },
+    { word: 'かたつむり', emoji: '🐌' },
+    { word: 'いと', emoji: '🧵' },
+];
+
 function initWordRelayGame() {
     const gameContainer = document.getElementById('word-relay-game');
     if (!gameContainer) return;
@@ -14,92 +108,23 @@ function initWordRelayGame() {
     let gameActive = true;
     let isPlayerTurn = false;
 
-    const wordDatabase = {
-        easy: [
-            { word: 'りんご', emoji: '🍎' },
-            { word: 'ごりら', emoji: '🦍' },
-            { word: 'らっぱ', emoji: '🎺' },
-            { word: 'ぱんだ', emoji: '🐼' },
-            { word: 'だるま', emoji: '🎎' },
-            { word: 'まりも', emoji: '🌿' },
-            { word: 'もり', emoji: '🌲' },
-            { word: 'りす', emoji: '🐿️' },
-            { word: 'すいか', emoji: '🍉' },
-            { word: 'からす', emoji: '🐦‍⬛' },
-            { word: 'すずめ', emoji: '🐦' },
-            { word: 'めがね', emoji: '👓' },
-            { word: 'ねこ', emoji: '🐱' },
-            { word: 'こま', emoji: '🪀' },
-            { word: 'まだ', emoji: '🦓' },
-            { word: 'だちょう', emoji: '🦩' },
-            { word: 'うみ', emoji: '🌊' },
-            { word: 'みみず', emoji: '🪱' },
-            { word: 'ずつき', emoji: '😤' },
-            { word: 'きつね', emoji: '🦊' },
-            { word: 'ねずみ', emoji: '🐭' },
-            { word: 'みかん', emoji: '🍊' },
-            { word: 'ん', emoji: '❌' },
-            { word: 'たぬき', emoji: '🦝' },
-            { word: 'きりん', emoji: '🦒' },
-            { word: 'うし', emoji: '🐄' },
-            { word: 'しか', emoji: '🦌' },
-            { word: 'かえる', emoji: '🐸' },
-            { word: 'るす', emoji: '🏠' },
-            { word: 'すな', emoji: '🏖️' },
-            { word: 'なし', emoji: '🍐' },
-            { word: 'しまうま', emoji: '🦓' },
-            { word: 'まつ', emoji: '🌲' },
-            { word: 'つき', emoji: '🌙' },
-            { word: 'きのこ', emoji: '🍄' },
-            { word: 'こまつ', emoji: '🌲' },
-            { word: 'つる', emoji: '🦢' },
-            { word: 'るり', emoji: '💎' },
-            { word: 'りか', emoji: '🔬' },
-            { word: 'かさ', emoji: '☂️' },
-            { word: 'さかな', emoji: '🐟' },
-            { word: 'なす', emoji: '🍆' },
-            { word: 'すし', emoji: '🍣' },
-            { word: 'しまう', emoji: '📦' },
-            { word: 'うま', emoji: '🐴' },
-            { word: 'まくら', emoji: '🛏️' },
-            { word: 'らくだ', emoji: '🐪' },
-            { word: 'だこ', emoji: '🐙' },
-            { word: 'こま', emoji: '🪀' },
-            { word: 'まち', emoji: '🏘️' },
-        ],
-        medium: [
-            { word: 'いぬ', emoji: '🐕' },
-            { word: 'ぬいぐるみ', emoji: '🧸' },
-            { word: 'みらい', emoji: '🚀' },
-            { word: 'いちご', emoji: '🍓' },
-            { word: 'ごま', emoji: '🫘' },
-            { word: 'まんねんひつ', emoji: '🖊️' },
-            { word: 'つみき', emoji: '🧱' },
-            { word: 'きって', emoji: '📮' },
-            { word: 'てぶくろ', emoji: '🧤' },
-            { word: 'ろうそく', emoji: '🕯️' },
-            { word: 'くるま', emoji: '🚗' },
-            { word: 'まほうつかい', emoji: '🧙' },
-            { word: 'いかり', emoji: '⚓' },
-            { word: 'りゆう', emoji: '📋' },
-            { word: 'うんどう', emoji: '🏃' },
-            { word: 'うどん', emoji: '🍜' },
-            { word: 'どんぐり', emoji: '🌰' },
-            { word: 'りんご', emoji: '🍎' },
-            { word: 'ごはん', emoji: '🍚' },
-            { word: 'はな', emoji: '🌸' },
-            { word: 'なまけもの', emoji: '🦥' },
-            { word: 'ものおき', emoji: '🏪' },
-            { word: 'きおく', emoji: '🧠' },
-            { word: 'くも', emoji: '☁️' },
-            { word: 'もち', emoji: '🍡' },
-            { word: 'ちきゅう', emoji: '🌍' },
-            { word: 'うみがめ', emoji: '🐢' },
-            { word: 'めがね', emoji: '👓' },
-            { word: 'ねっし', emoji: '🏜️' },
-            { word: 'しかく', emoji: '🔷' },
-        ],
-    };
+    const wordDatabase = { easy: WORD_RELAY_EASY, medium: WORD_RELAY_MEDIUM };
+
+    function speak(text) {
+        if (typeof window.speakJapanese === 'function') window.speakJapanese(text);
+    }
+
+    /** ほかのゲームに切り替えたあとは読み上げない */
+    function isShown() {
+        const section = gameContainer.closest('.game-section');
+        return !section || section.classList.contains('active');
+    }
+
+    /** 最近使ったことばを避ける。残らなければそのまま返す */
+    function preferUnused(words) {
+        const unused = words.filter(w => !chain.some(entry => entry.word === w.word));
+        return unused.length > 0 ? unused : words;
+    }
 
     function getLastChar(word) {
         return word.charAt(word.length - 1);
@@ -190,7 +215,8 @@ function initWordRelayGame() {
             return;
         }
 
-        const chosen = available[Math.floor(Math.random() * available.length)];
+        const candidates = preferUnused(available);
+        const chosen = candidates[Math.floor(Math.random() * candidates.length)];
         chain.push({ word: chosen.word, emoji: chosen.emoji, player: 'computer' });
         targetChar = getLastChar(chosen.word);
         updateChainDisplay();
@@ -202,6 +228,15 @@ function initWordRelayGame() {
         nextCharDisplay.className = 'word-relay-next-char';
         nextCharDisplay.textContent = `つぎは「${targetChar}」からはじまることば！`;
         targetArea.appendChild(nextCharDisplay);
+        const announce = () => speak(`${chosen.word}。つぎは、「${targetChar}」から はじまる ことば！`);
+        const speakBtn = document.createElement('button');
+        speakBtn.type = 'button';
+        speakBtn.className = 'speak-btn';
+        speakBtn.textContent = '🔊 きく';
+        speakBtn.addEventListener('click', announce);
+        targetArea.appendChild(speakBtn);
+        // ページを開いた直後ではなく、遊びはじめてから読み上げる
+        if (score > 0 && isShown()) announce();
 
         playerTurn();
     }
@@ -209,17 +244,15 @@ function initWordRelayGame() {
     function playerTurn() {
         isPlayerTurn = true;
         const words = wordDatabase[difficulty] || wordDatabase.easy;
+        const shuffle = list => list.slice().sort(() => Math.random() - 0.5);
         const validWords = words.filter(w => getFirstChar(w.word) === targetChar);
-
-        let choices;
-        if (validWords.length >= 4) {
-            choices = validWords.sort(() => Math.random() - 0.5).slice(0, 4);
-        } else {
-            const allWords = words.filter(w => getFirstChar(w.word) !== targetChar);
-            const distractors = allWords.sort(() => Math.random() - 0.5)
-                .slice(0, 4 - validWords.length);
-            choices = [...validWords, ...distractors].sort(() => Math.random() - 0.5);
-        }
+        const safeWords = validWords.filter(w => getLastChar(w.word) !== 'ん');
+        const others = words.filter(w => getFirstChar(w.word) !== targetChar);
+        // 続くことばは 1 つだけにして、最初の文字をよく見て選ぶようにする。
+        // 「ん」で終わることばがあれば、しりとりの決まりを考えるために混ぜる
+        const trap = validWords.find(w => getLastChar(w.word) === 'ん');
+        const base = [shuffle(preferUnused(safeWords))[0], ...(trap ? [trap] : [])];
+        const choices = shuffle([...base, ...shuffle(others).slice(0, 4 - base.length)]);
 
         const choicesArea = document.getElementById('word-relay-choices');
         choicesArea.textContent = '';
@@ -242,8 +275,9 @@ function initWordRelayGame() {
 
         if (firstChar !== targetChar) {
             buttonElement.classList.add('incorrect');
-            feedbackEl.textContent = `「${targetChar}」からはじまることばを選んでね 💪`;
+            feedbackEl.textContent = `「${targetChar}」から はじまる ことばを えらんでね 💪`;
             feedbackEl.style.color = '#c62828';
+            speak(`「${targetChar}」から はじまる ことばを えらんでね`);
             setTimeout(() => {
                 if (gameActive) playerTurn();
             }, 1500);
@@ -258,13 +292,14 @@ function initWordRelayGame() {
         scoreEl.textContent = `チェーン: ${score}`;
 
         if (lastChar === 'ん') {
-            feedbackEl.textContent = '「ん」でおわり！ チェーンきりかえ 🔄';
+            feedbackEl.textContent = '「ん」で おわる ことばは、しりとりが おわっちゃうよ！ 🔄';
             feedbackEl.style.color = '#1565c0';
+            speak('んで おわると、しりとりが おわっちゃうよ！');
             chain = [];
             targetChar = null;
             setTimeout(() => {
                 if (gameActive) computerTurn();
-            }, 2000);
+            }, 3500);
             return;
         }
 
@@ -303,5 +338,5 @@ if (typeof window !== 'undefined') {
 }
 
 if (typeof module !== 'undefined') {
-    module.exports = { initWordRelayGame };
+    module.exports = { initWordRelayGame, WORD_RELAY_EASY, WORD_RELAY_MEDIUM };
 }

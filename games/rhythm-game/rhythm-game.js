@@ -9,14 +9,15 @@ function initRhythmGame() {
 
     const buttons = [
         { color: '#ff6b6b', name: 'あか', tone: 261.63 },
-        { color: '#4ecdc4', name: 'あお', tone: 329.63 },
+        { color: '#1e6fe0', name: 'あお', tone: 329.63 },
         { color: '#66bb6a', name: 'みどり', tone: 392.00 },
         { color: '#f9ca24', name: 'きいろ', tone: 523.25 },
     ];
 
-    let pattern = [];
+    const pattern = [];
     let playerIndex = 0;
-    let isPlayingPattern = false;
+    // お手本を見せている間と、次のお手本を待つ間は押せない
+    let isPlayingPattern = true;
     let score = 0;
     let audioCtx = null;
 
@@ -71,7 +72,7 @@ function initRhythmGame() {
         const messageEl = document.createElement('p');
         messageEl.className = 'rhythm-message';
         messageEl.id = 'rhythm-message';
-        messageEl.textContent = 'まってね...';
+        messageEl.textContent = '「はじめる」を おしてね';
         gameContainer.appendChild(messageEl);
 
         const buttonsArea = document.createElement('div');
@@ -89,6 +90,18 @@ function initRhythmGame() {
         });
 
         gameContainer.appendChild(buttonsArea);
+
+        const startBtn = document.createElement('button');
+        startBtn.type = 'button';
+        startBtn.className = 'speak-btn';
+        startBtn.id = 'rhythm-start-btn';
+        startBtn.textContent = '▶ はじめる';
+        startBtn.addEventListener('click', () => {
+            startBtn.hidden = true;
+            addToPattern();
+            playPattern();
+        });
+        gameContainer.appendChild(startBtn);
     }
 
     function highlightButton(index, duration) {
@@ -143,23 +156,20 @@ function initRhythmGame() {
                 const scoreEl = document.getElementById('rhythm-score-display');
                 scoreEl.textContent = `スコア: ${score}`;
 
+                isPlayingPattern = true;
                 addToPattern();
                 setTimeout(() => playPattern(), 1000);
             }
         } else {
             messageEl.textContent = 'もういちど！ 😊';
             playerIndex = 0;
-            pattern = [];
-            addToPattern();
-            addToPattern();
+            // 同じお手本をもう一度見せて、できるまで試せるようにする
+            isPlayingPattern = true;
             setTimeout(() => playPattern(), 1500);
         }
     }
 
     buildUI();
-    addToPattern();
-    addToPattern();
-    setTimeout(() => playPattern(), 500);
 }
 
 if (typeof window !== 'undefined') {
