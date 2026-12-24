@@ -12,7 +12,7 @@ const courses = [
     require('./courses/social-4.js'), require('./courses/english-4.js'),
     require('./courses/math-5.js'), require('./courses/science-5.js'), require('./courses/japanese-5.js'), require('./courses/social-5.js'), require('./courses/english-5.js'),
     require('./courses/math-6.js'), require('./courses/science-6.js'), require('./courses/japanese-6.js'), require('./courses/social-6.js'), require('./courses/english-6.js'),
-    require('./courses/math-7.js'), require('./courses/math-8.js'), require('./courses/math-9.js'), require('./courses/science-7.js'), require('./courses/japanese-7.js'), require('./courses/social-7.js'), require('./courses/english-7.js'), require('./courses/science-8.js'), require('./courses/social-8.js'), require('./courses/japanese-8.js'),
+    require('./courses/math-7.js'), require('./courses/math-8.js'), require('./courses/math-9.js'), require('./courses/science-7.js'), require('./courses/japanese-7.js'), require('./courses/social-7.js'), require('./courses/english-7.js'), require('./courses/science-8.js'), require('./courses/social-8.js'), require('./courses/japanese-8.js'), require('./courses/english-8.js'),
 ];
 const units = courses.flatMap(course => course.units.map(unit => ({ name: `${course.id}/${unit.id}`, course, unit })));
 const HAN = /\p{Script=Han}/u;
@@ -324,6 +324,7 @@ describe('ふりがな', () => {
         ['3分', ['ぷん']], ['5分', ['ふん']], ['3分の1', ['ぶん']], ['半分', ['はんぶん']], ['6本と3本と2本', ['ぽん', 'ぼん', 'ほん']],
         ['1人と3人', ['ひとり', 'にん']], ['読み方と東の方', ['よ', 'かた', 'ひがし', 'ほう']], ['大きい', ['おお']], ['わる数と大きな数', ['すう', 'おお', 'かず']],
         ['10日と3日', ['とおか', 'みっか']], ['3の2乗、馬に乗る', ['じょう', 'うま', 'の']], ['たし算と計算', ['ざん', 'けいさん']], ['角をはかり、角を曲がる', ['かく', 'かどをま']],
+        ['動詞の後とその後、5秒後', ['どうし', 'あと', 'ご', 'びょうご']], ['約束を尊重する', ['やくそく', 'そんちょう']],
     ])('%s の読み', (text, expected) => {
         expect(readings(text)).toEqual(expected);
     });
