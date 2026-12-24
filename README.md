@@ -7,11 +7,11 @@
 The website is structured by age group, and each page bundles several games that can be switched between via an in-page navigation.
 
 *   **1-2 years old:** Sensory and early-counting play
-    *   Animal Sound Quiz (どうぶつのなきごえクイズ)
+    *   Animal Sound Quiz (どうぶつのなきごえクイズ) — spoken animal cries, from 2 up to 4 choices
     *   Counting Game (かずかぞえゲーム)
     *   Rhythm Game (リズムゲーム)
 *   **3-4 years old:** Games that nurture intellectual curiosity and early literacy
-    *   Classification Game (なかまさがしゲーム)
+    *   Classification Game (なかまさがしゲーム) — 3 levels: same group, odd one out, riddles
     *   Hiragana Learning (ひらがな学習)
     *   Katakana Learning (カタカナ学習)
     *   Counting Game (かずかぞえゲーム)
@@ -22,7 +22,7 @@ The website is structured by age group, and each page bundles several games that
     *   Word Relay (ことばリレー) — shiritori word chain
     *   Clock Play (とけいあそび)
     *   Shape Puzzle (ずけいパズル)
-    *   Biology Quiz (せいぶつクイズ) — match creatures to names
+    *   Biology Quiz (せいぶつクイズ) — 3 levels: names, how creatures live, surprising facts
 *   **7-8 years old (1st-2nd Grade):** Games to solidify foundational academic skills
     *   Math Battle (算数バトル)
     *   Multiplication Battle (九九バトル)
@@ -49,7 +49,7 @@ The website is structured by age group, and each page bundles several games that
 
 *   Vanilla JavaScript (CommonJS modules), HTML, and CSS — no build step
 *   [Vitest](https://vitest.dev/) with [jsdom](https://github.com/jsdom/jsdom) for unit testing
-*   Shared infrastructure for sound (`shared/audio-manager/`), progress tracking (`shared/progress-tracker/`), badges (`shared/badge-system/`), and gamification (`shared/gamification-system/`)
+*   Shared infrastructure for sound (`shared/audio-manager/`), Japanese read-aloud (`shared/speech/`, Web Speech API), progress tracking (`shared/progress-tracker/`), badges (`shared/badge-system/`), and gamification (`shared/gamification-system/`)
 
 ## Learning Progress
 
