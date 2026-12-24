@@ -12,7 +12,7 @@ const courses = [
     require('./courses/social-4.js'), require('./courses/english-4.js'),
     require('./courses/math-5.js'), require('./courses/science-5.js'), require('./courses/japanese-5.js'), require('./courses/social-5.js'), require('./courses/english-5.js'),
     require('./courses/math-6.js'), require('./courses/science-6.js'), require('./courses/japanese-6.js'), require('./courses/social-6.js'), require('./courses/english-6.js'),
-    require('./courses/math-7.js'), require('./courses/math-8.js'), require('./courses/math-9.js'), require('./courses/science-7.js'), require('./courses/japanese-7.js'), require('./courses/social-7.js'), require('./courses/english-7.js'), require('./courses/science-8.js'), require('./courses/social-8.js'), require('./courses/japanese-8.js'), require('./courses/english-8.js'), require('./courses/science-9.js'), require('./courses/social-9.js'), require('./courses/japanese-9.js'),
+    require('./courses/math-7.js'), require('./courses/math-8.js'), require('./courses/math-9.js'), require('./courses/science-7.js'), require('./courses/japanese-7.js'), require('./courses/social-7.js'), require('./courses/english-7.js'), require('./courses/science-8.js'), require('./courses/social-8.js'), require('./courses/japanese-8.js'), require('./courses/english-8.js'), require('./courses/science-9.js'), require('./courses/social-9.js'), require('./courses/japanese-9.js'), require('./courses/english-9.js'),
 ];
 const units = courses.flatMap(course => course.units.map(unit => ({ name: `${course.id}/${unit.id}`, course, unit })));
 const HAN = /\p{Script=Han}/u;
