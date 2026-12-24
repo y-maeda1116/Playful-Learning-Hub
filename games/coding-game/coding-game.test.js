@@ -3,7 +3,7 @@
  * Tests for CodingGame
  */
 
-const { initCodingGame } = require('./coding-game.js');
+const { initCodingGame, CODING_STAGES } = require('./coding-game.js');
 
 describe('initCodingGame', () => {
     let container;
@@ -102,6 +102,64 @@ describe('initCodingGame', () => {
         vi.advanceTimersByTime(1100);
 
         expect(container.querySelector('#coding-message').textContent).toContain('つかなかった');
+    });
+
+    // どのステージもクリアできることを、実際に動かして確かめる（F: まえへ, R: みぎ, L: ひだり）
+    const SOLUTIONS = [
+        ['FFFF', 1], ['FFFF', 1], ['FFFFRFFFF', 1], ['FLFFRFFFRFF', 1], ['FRFFLFFFLFF', 1],
+        ['RFFFFLFFFFLFFFF', 1], ['F', 4], ['FRFL', 4], ['FFFRF', 3], ['FFRFFL', 2],
+    ];
+    const TYPES = { F: 'forward', R: 'right', L: 'left' };
+
+    function play(stage, blocks, repeat) {
+        container.querySelectorAll('.coding-stage-btn')[stage].click();
+        for (const b of blocks) container.querySelector(`[data-type="${TYPES[b]}"]`).click();
+        if (repeat > 1) container.querySelector(`[data-repeat="${repeat}"]`).click();
+        container.querySelector('#coding-run-btn').click();
+        const message = container.querySelector('#coding-message');
+        while (message.textContent.startsWith('じっこうちゅう')) vi.advanceTimersByTime(500);
+        return message.textContent;
+    }
+
+    test('全ステージに解があり、解けたステージに ⭐ がつく', () => {
+        vi.useFakeTimers();
+        initCodingGame();
+        expect(SOLUTIONS).toHaveLength(CODING_STAGES.length);
+        SOLUTIONS.forEach(([blocks, repeat], i) => {
+            expect(play(i, blocks, repeat), `ステージ ${i + 1}`).toContain('クリア');
+            expect(container.querySelectorAll('.coding-stage-btn')[i].textContent).toBe(`⭐${i + 1}`);
+        });
+    });
+
+    test('岩にぶつかると止まり、何番目のブロックかを教える。直して実行するとスタートからやり直す', () => {
+        vi.useFakeTimers();
+        initCodingGame();
+        expect(play(3, 'FF', 1)).toContain('2ばんめの ブロックで ぶつかった');
+        expect(playerCellIndex()).toBe(4 * 5 + 1);
+
+        container.querySelector('#coding-undo-btn').click();
+        expect(container.querySelectorAll('.coding-chip')).toHaveLength(1);
+        container.querySelector('#coding-run-btn').click();
+        expect(playerCellIndex()).toBe(4 * 5);
+    });
+
+    test('ブロック数の上限があるステージでは、それ以上ならべられない', () => {
+        initCodingGame();
+        container.querySelectorAll('.coding-stage-btn')[6].click();
+        container.querySelector('[data-type="forward"]').click();
+        container.querySelector('[data-type="forward"]').click();
+        expect(container.querySelectorAll('.coding-chip')).toHaveLength(1);
+        expect(container.querySelector('#coding-loop').hidden).toBe(false);
+        container.querySelectorAll('.coding-stage-btn')[0].click();
+        expect(container.querySelector('#coding-loop').hidden).toBe(true);
+    });
+
+    test('キャラの向きが分かる', () => {
+        vi.useFakeTimers();
+        initCodingGame();
+        expect(container.querySelector('.player').dataset.dir).toBe('1');
+        play(0, 'R', 1);
+        expect(container.querySelector('.player').dataset.dir).toBe('2');
     });
 
     test('プログラム解除でブロックが消える', () => {

@@ -376,6 +376,17 @@ footer {
     font-size: 1.8rem;
 }
 
+/* おはなし問題は文章が長いので、縦に並べる */
+#problem-area.story {
+    flex-direction: column;
+}
+
+#problem-area.story #problem-text {
+    font-size: 1.3rem;
+    line-height: 1.8;
+    text-align: left;
+}
+
 #answer-input {
     width: 80px;
     font-size: 1.8rem;
@@ -2285,6 +2296,13 @@ footer {
     margin: 8px 0;
 }
 
+.kanji-example {
+    font-size: 1.6rem;
+    font-weight: bold;
+    color: #1565c0;
+    margin: 8px 0;
+}
+
 .kanji-prompt {
     font-size: 1.1rem;
     color: #555;
@@ -3113,7 +3131,76 @@ footer {
 }
 
 .coding-cell.player {
+    position: relative;
     background: #c8e6c9;
+}
+
+.coding-cell.wall {
+    background: #bcaaa4;
+}
+
+/* むいている方向の▲ */
+.coding-cell.player::after {
+    content: '▲';
+    position: absolute;
+    top: 0;
+    left: 50%;
+    color: #c62828;
+    font-size: 0.8rem;
+    line-height: 1;
+    transform: translateX(-50%);
+}
+
+.coding-cell.player[data-dir="1"]::after {
+    top: 50%;
+    left: auto;
+    right: 0;
+    transform: translateY(-50%) rotate(90deg);
+}
+
+.coding-cell.player[data-dir="2"]::after {
+    top: auto;
+    bottom: 0;
+    transform: translateX(-50%) rotate(180deg);
+}
+
+.coding-cell.player[data-dir="3"]::after {
+    top: 50%;
+    left: 0;
+    transform: translateY(-50%) rotate(-90deg);
+}
+
+.coding-stage-list,
+.coding-loop {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin: 12px 0;
+}
+
+.coding-loop[hidden] {
+    display: none;
+}
+
+.coding-stage-btn,
+.coding-loop-btn {
+    min-width: 48px;
+    min-height: 44px;
+    font: inherit;
+    font-weight: bold;
+    border: 2px solid #26a69a;
+    border-radius: 12px;
+    background: #fff;
+    color: #00695c;
+    cursor: pointer;
+}
+
+.coding-stage-btn[aria-pressed="true"],
+.coding-loop-btn[aria-pressed="true"] {
+    background: #00695c;
+    color: #fff;
 }
 
 .coding-palette {
@@ -4187,4 +4274,118 @@ footer {
 
 .shape-choice-btn svg {
     max-width: 100%;
+}
+
+/* ========================================
+   すいりパズル / はかせクイズ
+   ======================================== */
+#logic-puzzle,
+#science-quiz {
+    padding: 1rem;
+    border-radius: 10px;
+    background: #fff;
+    text-align: center;
+}
+
+.logic-clues {
+    max-width: 480px;
+    margin: 1rem auto;
+    padding: 1rem;
+    border-radius: 12px;
+    background: #fff8e1;
+    font-size: 1.2rem;
+    font-weight: bold;
+    line-height: 2;
+    text-align: left;
+    list-style: none;
+}
+
+.logic-question,
+.science-question {
+    font-size: 1.3rem;
+    font-weight: bold;
+}
+
+.science-emoji {
+    font-size: 5rem;
+    line-height: 1.2;
+}
+
+/* 分かち書きの空白のところで改行し、ことばの途中で切らない */
+.logic-clues,
+.logic-question,
+.logic-result,
+.science-question,
+.science-choice,
+.science-feedback,
+.kanji-feedback,
+#problem-area.story #problem-text {
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+}
+
+.logic-choices {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.8rem;
+    margin: 1rem 0;
+}
+
+.logic-choice {
+    min-width: 96px;
+    min-height: 88px;
+    padding: 0.5rem;
+    font-size: 2.4rem;
+    font-weight: bold;
+}
+
+.logic-choice-name {
+    display: block;
+    font-size: 1rem;
+}
+
+.science-choices {
+    display: grid;
+    gap: 0.6rem;
+    max-width: 480px;
+    margin: 1rem auto;
+}
+
+.science-choice {
+    min-height: 56px;
+    padding: 0.6rem 1rem;
+    font-size: 1.15rem;
+    font-weight: bold;
+}
+
+.logic-choice,
+.science-choice {
+    border: 3px solid #81c784;
+    border-radius: 16px;
+    background: #fff;
+    color: #333;
+    cursor: pointer;
+}
+
+.logic-choice.correct,
+.science-choice.correct {
+    background: #c8e6c9;
+    border-color: #2e7d32;
+}
+
+.science-choice.incorrect {
+    background: #ffcdd2;
+    border-color: #c62828;
+}
+
+.logic-choice:disabled {
+    opacity: 0.35;
+}
+
+.logic-result,
+.science-feedback {
+    min-height: 2em;
+    font-size: 1.2rem;
+    font-weight: bold;
 }

@@ -77,8 +77,8 @@ describe('KanjiPuzzle', () => {
                 gradeList.forEach(entry => {
                     expect(entry).toHaveProperty('kanji');
                     expect(entry).toHaveProperty('reading');
-                    expect(entry).toHaveProperty('meaning');
-                    expect(entry).toHaveProperty('hint');
+                    // 例の中に、その漢字がちょうど 1 回出る
+                    expect(entry.example.split(entry.kanji), entry.example).toHaveLength(2);
                 });
             });
             puzzle.destroy();
@@ -103,7 +103,7 @@ describe('KanjiPuzzle', () => {
             const puzzle = new KanjiPuzzle(container, { ageGroup: '7-8' });
 
             const kanji = puzzle.getAvailableKanji();
-            expect(kanji.length).toBe(20); // grade1 only
+            expect(kanji.length).toBe(80); // grade1 only
             expect(kanji[0].kanji).toBe('一');
             puzzle.destroy();
         });
@@ -115,7 +115,7 @@ describe('KanjiPuzzle', () => {
             });
 
             const kanji = puzzle.getAvailableKanji();
-            expect(kanji.length).toBe(40); // grade1 + grade2
+            expect(kanji.length).toBe(240); // grade1 + grade2
             puzzle.destroy();
         });
     });
@@ -131,6 +131,63 @@ describe('KanjiPuzzle', () => {
             expect(problem.choices.length).toBe(4);
             expect(problem.choices).toContain(problem.answer);
             expect(problem.display).toBeDefined();
+            puzzle.destroy();
+        });
+    });
+
+    describe('漢字データの正しさ', () => {
+        test('1 年生 80 字・2 年生 160 字がそろい、学年をまたいで重複しない', () => {
+            const puzzle = new KanjiPuzzle(container);
+            const grades = Object.values(puzzle.kanjiDatabase).map(list => list.map(k => k.kanji));
+            expect(grades[0]).toHaveLength(80);
+            expect(grades[1]).toHaveLength(160);
+            expect(new Set(grades.flat()).size).toBe(grades.flat().length);
+            puzzle.destroy();
+        });
+
+        test('組み合わせの答えは、どれも漢字データにある', () => {
+            const puzzle = new KanjiPuzzle(container);
+            const all = Object.values(puzzle.kanjiDatabase).flat().map(k => k.kanji);
+            puzzle.compositions.forEach(c => expect(all).toContain(c.result));
+            puzzle.destroy();
+        });
+    });
+
+    describe('問題の作り方', () => {
+        test.each(['reading', 'writing'])('%s: 選択肢は 4 つで、答えになる読みは 1 つだけ', (type) => {
+            const puzzle = new KanjiPuzzle(container);
+            puzzle.selectGrade(2);
+            const readings = new Map(puzzle.getAvailableKanji().map(k => [k.kanji, k.reading]));
+            for (let i = 0; i < 300; i++) {
+                const problem = puzzle.generateReadingProblem(type);
+                expect(new Set(problem.choices).size).toBe(4);
+                const target = readings.get(problem.key);
+                const asReading = c => (type === 'writing' ? readings.get(c) : c);
+                expect(problem.choices.filter(c => asReading(c) === target)).toEqual([problem.answer]);
+                // 問題文に答えが見えていない
+                expect(problem.example).not.toContain(type === 'writing' ? problem.answer : `【${problem.answer}】`);
+            }
+            puzzle.destroy();
+        });
+
+        test('学年ボタンで、その学年の問題にすぐ変わる', () => {
+            const puzzle = new KanjiPuzzle(container);
+            container.querySelector('[data-grade="2"]').click();
+            expect(puzzle.currentGrade).toBe(2);
+            expect(container.querySelector('[data-grade="2"]').getAttribute('aria-pressed')).toBe('true');
+            puzzle.destroy();
+        });
+
+        test('まちがえると正しい答えを見せ、「つぎへ」を押すまで待つ', () => {
+            const puzzle = new KanjiPuzzle(container);
+            const wrong = [...container.querySelectorAll('.kanji-choice-btn')]
+                .find(b => b.textContent !== puzzle.currentProblem.answer);
+            wrong.click();
+            expect(container.querySelector('.kanji-choice-btn.correct').textContent).toBe(puzzle.currentProblem.answer);
+            expect(puzzle.nextButton.hidden).toBe(false);
+            puzzle.nextButton.click();
+            expect(puzzle.roundAnswered).toBe(false);
+            expect(puzzle.nextButton.hidden).toBe(true);
             puzzle.destroy();
         });
     });
@@ -259,7 +316,9 @@ describe('KanjiPuzzle: 学習きろく', () => {
         const { answer: correctAnswer } = puzzle.currentProblem;
         const selected = isCorrect ? correctAnswer : `${correctAnswer}-x`;
         puzzle.checkAnswer(selected, document.createElement('button'));
-        vi.advanceTimersByTime(1500); // 次の問題へ
+        // 正解なら自動で、まちがいなら「つぎへ」で次の問題へ
+        vi.advanceTimersByTime(2000);
+        if (!isCorrect) puzzle.nextButton.click();
     };
 
     beforeEach(() => {

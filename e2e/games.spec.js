@@ -233,3 +233,37 @@ test('つぎは なに？: くりかえしの続きを選ぶと ？ が埋まる
   await expect(game.locator('.pattern-hole')).toHaveText(cells[cells.length - 3]);
   expect(pageErrors).toEqual([]);
 });
+
+test('7〜8歳: 算数バトルのレベル、すいりパズル、はかせクイズ、プログラミングを遊べる', async ({
+  page,
+  pageErrors,
+}) => {
+  await page.goto('/ages-7-8.html');
+  await page.locator('#math-battle-game [data-level="3"]').click();
+  await expect(page.locator('#problem-text')).toContainText('□');
+
+  await page.locator('#logic-puzzle-btn').click();
+  const logic = page.locator('#logic-puzzle');
+  for (const button of await logic.locator('.logic-choice').all()) {
+    await button.click();
+    if (await logic.locator('.logic-next').isVisible()) break;
+  }
+  await expect(logic.locator('.logic-result')).toContainText('せいかい！');
+
+  await page.locator('#science-quiz-btn').click();
+  const science = page.locator('#science-quiz');
+  await science.locator('[data-topic="space"]').click();
+  await science.locator('.science-choice').first().click();
+  await expect(science.locator('.science-choice.correct')).toHaveCount(1);
+  await science.locator('.science-next').click();
+  await expect(science.locator('.science-feedback')).toHaveText('');
+
+  await page.locator('#coding-game-btn').click();
+  const coding = page.locator('#coding-game');
+  await coding.locator('.coding-stage-btn').nth(6).click();
+  await coding.locator('[data-type="forward"]').click();
+  await coding.locator('[data-repeat="4"]').click();
+  await coding.locator('#coding-run-btn').click();
+  await expect(coding.locator('#coding-message')).toContainText('クリア', { timeout: 6000 });
+  expect(pageErrors).toEqual([]);
+});
