@@ -65,7 +65,7 @@ The website is structured by age group, and each page bundles several games that
 | 4th (小4) | 17 units | 12 units | 15 units | 10 units | 9 units |
 | 5th (小5) | 18 units | 11 units | 14 units | 13 units | 8 units |
 | 6th (小6) | 12 units | 10 units | 13 units | 13 units | 8 units |
-| 7th (中1) | 16 units | | | | |
+| 7th (中1) | 16 units | 14 units | | | |
 | 8th (中2) | 14 units | | | | |
 | 9th (中3) | 15 units | | | | |
 

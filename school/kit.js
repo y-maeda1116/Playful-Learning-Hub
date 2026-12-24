@@ -27,7 +27,7 @@
     /** 公開しているコース。ファイルは school/courses/<id>.js */
     const COURSES = [
         ...[3, 4, 5, 6].flatMap(grade => ['math', 'science', 'japanese', 'social', 'english'].map(subject => `${subject}-${grade}`)),
-        'math-7', 'math-8', 'math-9',
+        'math-7', 'math-8', 'math-9', 'science-7',
     ];
 
     // ---- 乱数 ----
@@ -178,7 +178,8 @@
         ['形', before => (/(ひし|おうぎ)$/.test(before) ? 'がた' : 'かたち')],
         ['箱', before => (/げた$/.test(before) ? 'ばこ' : 'はこ')],
         ['骨', before => (/(がい|ろっ)$/.test(before) ? 'こつ' : 'ほね')],
-        ['石', before => (/ふっとう$/.test(before) ? 'せき' : 'いし')],
+        ['石', before => (/((ふっ|沸)とう|チョウ|カクセン|キ|カンラン)$/.test(before) ? 'せき' : 'いし')],
+        ['鏡', before => (/けんび$/.test(before) ? 'きょう' : 'かがみ')],
         ['虫', before => (/(こん|よう|せい)$/.test(before) ? 'ちゅう' : 'むし')],
         ['人', () => 'ひと'], ['日', () => 'ひ'], ['年', () => 'とし'], ['時', () => 'とき'], ['回', () => 'まわ'], ['本', () => 'ほん'],
     ]);
