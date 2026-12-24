@@ -24,7 +24,7 @@
         { id: 'english', emoji: '🔤', label: () => '英語' },
     ];
     /** 公開しているコース。ファイルは school/courses/<id>.js */
-    const COURSES = ['math-3', 'science-3', 'japanese-3', 'math-4', 'science-4', 'japanese-4'];
+    const COURSES = [3, 4].flatMap(grade => ['math', 'science', 'japanese', 'social', 'english'].map(subject => `${subject}-${grade}`));
 
     // ---- 乱数 ----
     const R = {
@@ -93,6 +93,20 @@
             questions: groups.map(group => r => (r.int(0, 1) ? askReading : askWriting)(r.pick(group))),
         };
     }
+
+    /**
+     * 英語のことばの表から、絵を見て答える・聞いて答える・意味を答える問題を作る
+     * words は [英語, 日本語, 絵文字] の並び。絵文字は表の中で重ならないようにする
+     */
+    const wordQuestions = words => {
+        const wrong = (r, word, index) => r.shuffle(words.filter(w => w !== word)).slice(0, 3).map(w => w[index]);
+        return [
+            r => { const w = r.pick(words); return say(w[0], choice(`${w[2]} ${w[1]}\n英語で 何と言う？`, w[0], wrong(r, w, 0), `${w[2]} ${w[1]} = **${w[0]}**`)); },
+            r => { const w = r.pick(words); return listen(w[0], choice('英語を きいて、合う絵を えらぼう。', w[2], wrong(r, w, 2), `${w[2]} **${w[0]}** = ${w[1]}`)); },
+            r => { const w = r.pick(words); return listen(w[0], choice('きこえた英語は どれ？', w[0], wrong(r, w, 0), `${w[2]} **${w[0]}** = ${w[1]}`)); },
+            r => { const w = r.pick(words); return choice(`**${w[0]}** の意味は？`, w[1], wrong(r, w, 1), `${w[2]} ${w[0]} = ${w[1]}`); },
+        ];
+    };
 
     /** ユニットの問題の素（問題そのもの、または問題を作る関数）から、問題を 1 つ作る */
     const makeQuestion = source => (typeof source === 'function' ? source(R) : source);
@@ -241,7 +255,7 @@
     const getCourse = id => registered.get(id);
 
     const SchoolKit = {
-        GRADES, SUBJECTS, COURSES, R, round, choice, number, numbers, order, withPassage, say, listen, kanjiUnit, makeQuestion, createDealer,
+        GRADES, SUBJECTS, COURSES, R, round, choice, number, numbers, order, withPassage, say, listen, kanjiUnit, wordQuestions, makeQuestion, createDealer,
         setReader, splitReadings, parse, fill, plainText, speechText, register, getCourse,
     };
     if (typeof window !== 'undefined') window.SchoolKit = SchoolKit;

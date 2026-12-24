@@ -222,6 +222,7 @@
     .school-panel { padding: 0.8rem 0.7rem 1.2rem; }
     .fig-table th,
     .fig-table td { padding: 0.35rem 0.4rem; font-size: 0.92rem; }
+    .fig-table td { white-space: normal; }
     .school-text { font-size: 1.08rem; }
     .school-test-row { grid-template-columns: 1fr 1fr; }
     .school-test-name { grid-column: 1 / -1; }

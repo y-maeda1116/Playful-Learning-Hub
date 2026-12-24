@@ -219,6 +219,8 @@
                 feedback.textContent = '';
                 feedback.append(h('strong', '', ok ? '🎉 せいかい！' : `こたえは ${answerText()}`));
                 if (q.why) feedback.append(h('p', '', q.why));
+                // 答えたあとで、正しい発音を聞けるようにする
+                if (q.say) feedback.append(englishButton(q.say) || '');
                 next.hidden = false;
                 next.focus({ preventScroll: true });
                 if (typeof next.scrollIntoView === 'function') next.scrollIntoView({ block: 'nearest' });
@@ -338,7 +340,7 @@
             const speech = readOptions && !q.say ? `${q.text}\n${[q.answer, ...q.wrongs].sort().join('\n')}` : q.text;
             return h('div', 'school-question', q.passage && [h('p', 'school-passage', q.passage), speakButton(q.passage)],
                 h('p', 'school-text', q.text), figure(q.fig), speakButton(speech),
-                q.say && (q.listen ? listenView(q.say) : englishButton(q.say)), area, feedback, next);
+                q.listen && listenView(q.say), area, feedback, next);
         }
 
         // ---- かいせつ ----

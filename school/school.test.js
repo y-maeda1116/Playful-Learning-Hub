@@ -7,7 +7,9 @@ const { initSchool, STORAGE_KEY } = require('./school.js');
 
 const courses = [
     require('./courses/math-3.js'), require('./courses/science-3.js'), require('./courses/japanese-3.js'),
+    require('./courses/social-3.js'), require('./courses/english-3.js'),
     require('./courses/math-4.js'), require('./courses/science-4.js'), require('./courses/japanese-4.js'),
+    require('./courses/social-4.js'), require('./courses/english-4.js'),
 ];
 const units = courses.flatMap(course => course.units.map(unit => ({ name: `${course.id}/${unit.id}`, course, unit })));
 const HAN = /\p{Script=Han}/u;
@@ -193,6 +195,29 @@ describe('国語の漢字', () => {
             expect([...p.querySelectorAll('ruby')].some(r => r.firstChild.textContent.includes(word)), q.text).toBe(false);
         })));
         Kit.setReader({ grade: 7, all: false });
+    });
+});
+
+describe('社会の地図', () => {
+    const { PREFECTURES } = require('./figures.js');
+    it('47都道府県が 重ならずに ならび、地方ごとの数が合っている', () => {
+        expect(new Set(PREFECTURES.map(p => p[0])).size).toBe(47);
+        expect(new Set(PREFECTURES.map(p => `${p[2]},${p[3]}`)).size).toBe(47);
+        const count = {};
+        for (const [, region] of PREFECTURES) count[region] = (count[region] || 0) + 1;
+        expect(count).toEqual({ 北海道: 1, 東北: 6, 関東: 7, 中部: 9, 近畿: 7, 中国: 5, 四国: 4, 九州: 8 });
+    });
+});
+
+describe('英語の問題', () => {
+    const sources = courses.filter(c => c.id.startsWith('english')).flatMap(c => c.units.flatMap(u => u.questions));
+    it('ききとり問題は、問題文に 読み上げる英語を 出していない', () => {
+        for (const source of sources) {
+            for (let i = 0; i < 20; i++) {
+                const q = Kit.makeQuestion(source);
+                if (q.listen) expect(q.text).not.toContain(q.say);
+            }
+        }
     });
 });
 
