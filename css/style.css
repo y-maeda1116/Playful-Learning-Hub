@@ -25,6 +25,33 @@ footer {
     color: #707070;
 }
 
+/* index.html: がっこうコースへの入口 */
+.school-banner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    max-width: 640px;
+    margin: 0.5rem auto 1.5rem;
+    padding: 1rem 1.2rem;
+    border: 3px solid #b84f00;
+    border-radius: 16px;
+    background-color: #fff6e6;
+    color: #333;
+    line-height: 1.6;
+    text-align: left;
+    text-decoration: none;
+}
+
+.school-banner strong {
+    color: #a34600;
+    font-size: 1.3rem;
+}
+
+.school-banner-icon {
+    font-size: 2.6rem;
+}
+
 /* index.html: 年齢選択 */
 .age-groups {
     display: flex;

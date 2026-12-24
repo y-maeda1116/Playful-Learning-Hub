@@ -1,0 +1,211 @@
+/**
+ * がっこうコースの部品
+ * Building blocks shared by every course: question constructors, random helpers and rich text
+ *
+ * 文章の書き方
+ * - {海|うみ}  … ふりがなを自分で決める
+ * - [3/5]      … 分数を縦に並べて見せる
+ * - **ことば** … 太字
+ * - それ以外の漢字は FURIGANA（school/furigana.js）の読みを、習っていない字にだけ付ける
+ */
+(function () {
+    const isNode = typeof module !== 'undefined';
+    const FURIGANA = isNode ? require('./furigana.js').FURIGANA : window.FURIGANA;
+    const kanjiGrade = isNode ? require('./kanji-grades.js').kanjiGrade : window.kanjiGrade;
+
+    // ---- 学年と教科 ----
+    const GRADES = ['', '小1', '小2', '小3', '小4', '小5', '小6', '中1', '中2', '中3'];
+    const SUBJECTS = [
+        { id: 'math', emoji: '🔢', label: grade => (grade >= 7 ? '数学' : '算数') },
+        { id: 'science', emoji: '🔬', label: () => '理科' },
+        { id: 'japanese', emoji: '📖', label: () => '国語' },
+        { id: 'social', emoji: '🗾', label: () => '社会' },
+        { id: 'english', emoji: '🔤', label: () => '英語' },
+    ];
+    /** 公開しているコース。ファイルは school/courses/<id>.js */
+    const COURSES = ['math-3', 'science-3', 'math-4', 'science-4'];
+
+    // ---- 乱数 ----
+    const R = {
+        int: (min, max) => min + Math.floor(Math.random() * (max - min + 1)),
+        pick: list => list[Math.floor(Math.random() * list.length)],
+        shuffle: list => {
+            const result = list.slice();
+            for (let i = result.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [result[i], result[j]] = [result[j], result[i]];
+            }
+            return result;
+        },
+        /** 答えに近い、答えとちがう数を 3 つ作る */
+        near: (answer, step = 1) => R.shuffle([-3, -2, -1, 1, 2, 3].map(k => round(answer + k * step)).filter(v => v > 0)).slice(0, 3),
+    };
+    /** 小数の計算の誤差（0.1 + 0.2 など）を消す */
+    const round = value => Math.round(value * 1e6) / 1e6;
+
+    // ---- 問題 ----
+    /** 選ぶ問題。wrongs は 1〜3 個 */
+    const choice = (text, answer, wrongs, why, fig) =>
+        ({ type: 'choice', text, answer: String(answer), wrongs: wrongs.map(String), why, fig });
+    /** 数を入力する問題。unit は答えのうしろに付けることば */
+    const number = (text, answer, unit, why, fig) =>
+        ({ type: 'number', text, fields: [{ before: '', answer: round(answer), after: unit || '' }], why, fig });
+    /** 数をいくつか入力する問題。fields は [前のことば, 答え, うしろのことば] の並び */
+    const numbers = (text, fields, why, fig) =>
+        ({ type: 'number', text, fields: fields.map(([before, answer, after]) => ({ before, answer: round(answer), after })), why, fig });
+    /** 正しい順番に並べる問題。items は正しい順 */
+    const order = (text, items, why, fig) => ({ type: 'order', text, items: items.map(String), why, fig });
+
+    /** ユニットの問題の素（問題そのもの、または問題を作る関数）から、問題を 1 つ作る */
+    const makeQuestion = source => (typeof source === 'function' ? source(R) : source);
+
+    /** ユニットの問題を、同じものが続かないように次々に出す */
+    function createDealer(sources) {
+        let deck = [];
+        return () => {
+            if (deck.length === 0) deck = R.shuffle(sources);
+            return makeQuestion(deck.pop());
+        };
+    }
+
+    // ---- 文章 ----
+    const HAN = /[\p{Script=Han}々]/u;
+    const LONGEST = Math.max(...Array.from(FURIGANA.keys(), word => word.length));
+    const state = { grade: 7, all: false };
+    /** ふりがなの付け方を決める。grade: 今の学年、all: 習った字にも付けるか */
+    const setReader = options => Object.assign(state, options);
+    const needsRuby = word => [...word].some(c => HAN.test(c) && (state.all || kanjiGrade(c) >= state.grade));
+
+    const DAYS = ['', 'いちにち', 'ふつか', 'みっか', 'よっか', 'いつか', 'むいか', 'なのか', 'ようか', 'ここのか', 'とおか'];
+    /** 数につけることばの読み。前の数の最後の数字で変わるものは関数にする */
+    const COUNTERS = new Map([
+        ['分', d => ('01346'.includes(d) ? 'ぷん' : 'ふん')],
+        ['本', d => ('0168'.includes(d) ? 'ぽん' : d === '3' ? 'ぼん' : 'ほん')],
+        ['匹', d => ('0168'.includes(d) ? 'ぴき' : d === '3' ? 'びき' : 'ひき')],
+        ['人', () => 'にん'], ['日', () => 'にち'], ['月', () => 'がつ'], ['年', () => 'ねん'], ['時', () => 'じ'], ['回', () => 'かい'],
+    ]);
+    /** 前のことばで読みが変わる漢字。ここで決まらなければ undefined を返す */
+    const CONTEXTS = new Map([
+        ['方', before => (/([りちきみしびぎえけせれめ]|使い)$/.test(before) ? 'かた' : 'ほう')],
+        ['間', before => (/[分秒週年日時]$/.test(before) ? 'かん' : 'あいだ')],
+        ['中', before => (/[日年]$/.test(before) ? 'じゅう' : 'なか')],
+        ['数', before => (/(わる|ける|れる)$/.test(before) ? 'すう' : 'かず')],
+        ['月', before => (/か$/.test(before) ? 'げつ' : 'つき')],
+        ['体', before => (/えき$/.test(before) ? 'たい' : 'からだ')],
+        ['形', before => (/ひし$/.test(before) ? 'がた' : 'かたち')],
+        ['箱', before => (/げた$/.test(before) ? 'ばこ' : 'はこ')],
+        ['骨', before => (/(がい|ろっ)$/.test(before) ? 'こつ' : 'ほね')],
+        ['石', before => (/ふっとう$/.test(before) ? 'せき' : 'いし')],
+        ['虫', before => (/(こん|よう|せい)$/.test(before) ? 'ちゅう' : 'むし')],
+        ['人', () => 'ひと'], ['日', () => 'ひ'], ['年', () => 'とし'], ['時', () => 'とき'], ['回', () => 'まわ'], ['本', () => 'ほん'],
+    ]);
+    /** 前のことばを見て読みを決める */
+    function readingByContext(word, before, next) {
+        if (/\d$/.test(before) && COUNTERS.has(word) && !(word === '分' && next === 'の')) return COUNTERS.get(word)(before.slice(-1));
+        return CONTEXTS.has(word) ? CONTEXTS.get(word)(before) : null;
+    }
+
+    /** 文章を { text, ruby? } の並びに分ける。読みの分からない漢字には unknown を付ける */
+    function splitReadings(text) {
+        const parts = [];
+        let plain = '';
+        const flush = () => { if (plain) parts.push({ text: plain }); plain = ''; };
+        for (let i = 0; i < text.length;) {
+            const rest = text.slice(i);
+            const before = text.slice(0, i);
+            // 「1人」「3日」は、数字もいっしょに読む
+            const special = /[\d.]$/.test(before) ? null : rest.match(/^([12])人|^(10|[1-9])日/);
+            if (special) {
+                flush();
+                parts.push({ text: special[0], ruby: special[1] ? ['', 'ひとり', 'ふたり'][special[1]] : DAYS[special[2]] });
+                i += special[0].length;
+                continue;
+            }
+            if (!HAN.test(text[i])) { plain += text[i++]; continue; }
+            let entry = null;
+            for (let len = Math.min(LONGEST, rest.length); len > 0 && !entry; len--) entry = FURIGANA.get(rest.slice(0, len)) || null;
+            const word = entry ? entry.word : text[i];
+            const ruby = readingByContext(word, before, text[i + word.length]) || (entry && entry.reading);
+            flush();
+            parts.push(ruby ? { text: word, ruby } : { text: word, unknown: true });
+            i += word.length;
+        }
+        flush();
+        return parts;
+    }
+
+    /** 記号つきの文章を、意味のあるかたまりに分ける */
+    function parse(text) {
+        const tokens = [];
+        const pattern = /\{([^|{}]+)\|([^{}]+)\}|\[([^[\]/]+)\/([^[\]/]+)\]|(\*\*)|(\n)/g;
+        let bold = false;
+        let last = 0;
+        const plain = s => { if (s) splitReadings(s).forEach(p => tokens.push({ ...p, bold })); };
+        for (const m of text.matchAll(pattern)) {
+            plain(text.slice(last, m.index));
+            if (m[1]) tokens.push({ text: m[1], ruby: m[2], bold });
+            else if (m[3]) tokens.push({ top: m[3], bottom: m[4], bold });
+            else if (m[5]) bold = !bold;
+            else tokens.push({ br: true });
+            last = m.index + m[0].length;
+        }
+        plain(text.slice(last));
+        return tokens;
+    }
+
+    /** 文章を element に書き込む（HTML としては解釈しない） */
+    function fill(element, text) {
+        element.textContent = '';
+        parse(String(text)).forEach(token => {
+            let node;
+            if (token.br) {
+                node = document.createElement('br');
+            } else if (token.top) {
+                node = document.createElement('span');
+                node.className = 'frac-stack';
+                node.setAttribute('role', 'img');
+                node.setAttribute('aria-label', `${token.bottom}分の${token.top}`);
+                [token.top, token.bottom].forEach(value => {
+                    const part = document.createElement('span');
+                    part.textContent = value;
+                    node.appendChild(part);
+                });
+            } else if (token.ruby && needsRuby(token.text)) {
+                node = document.createElement('ruby');
+                node.append(token.text);
+                const rt = document.createElement('rt');
+                rt.textContent = token.ruby;
+                node.appendChild(rt);
+            } else {
+                node = document.createTextNode(token.text);
+            }
+            if (token.bold) {
+                const strong = document.createElement('strong');
+                strong.appendChild(node);
+                node = strong;
+            }
+            element.appendChild(node);
+        });
+        return element;
+    }
+
+    /** 記号とふりがなを取り除いた文章 */
+    const plainText = text => parse(String(text)).map(t => (t.br ? ' ' : t.top ? `${t.top}/${t.bottom}` : t.text)).join('');
+    /** 読み上げ用の文章 */
+    const speechText = text => parse(String(text))
+        .map(t => (t.br ? '。' : t.top ? `${t.bottom}ぶんの${t.top}` : t.ruby || t.text)).join('')
+        .replace(/×/g, 'かける').replace(/÷/g, 'わる').replace(/[−-](?=\s*[\d□])/g, 'ひく')
+        .replace(/＋|\+/g, 'たす').replace(/=/g, 'は').replace(/□/g, 'しかく').replace(/→/g, '、');
+
+    // ---- コースの登録 ----
+    const registered = new Map();
+    const register = course => registered.set(course.id, course);
+    const getCourse = id => registered.get(id);
+
+    const SchoolKit = {
+        GRADES, SUBJECTS, COURSES, R, round, choice, number, numbers, order, makeQuestion, createDealer,
+        setReader, splitReadings, parse, fill, plainText, speechText, register, getCourse,
+    };
+    if (typeof window !== 'undefined') window.SchoolKit = SchoolKit;
+    if (isNode) module.exports = SchoolKit;
+})();

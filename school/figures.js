@@ -1,0 +1,590 @@
+/**
+ * がっこうコースの図
+ * SVG figures drawn from parameters, so that no image files are needed
+ *
+ * どの関数も、ページに置ける要素（SVG か表）を返す。
+ */
+(function () {
+    const isNode = typeof module !== 'undefined';
+    const { fill } = isNode ? require('./kit.js') : window.SchoolKit;
+    const NS = 'http://www.w3.org/2000/svg';
+    const INK = '#26465f';
+    const BLUE = '#3f7ab0';
+    const RED = '#d9534f';
+    const ORANGE = '#f0932b';
+    const GREEN = '#3c9d5d';
+    const PALE = '#dcebf7';
+    const GOLD = '#f7c948';
+
+    // ---- 描くための小さな道具 ----
+    function el(tag, attrs, ...children) {
+        const node = document.createElementNS(NS, tag);
+        Object.entries(attrs || {}).forEach(([key, value]) => {
+            if (value !== undefined && value !== null) node.setAttribute(key, value);
+        });
+        children.flat(Infinity).filter(child => child !== null && child !== undefined && child !== false).forEach(child => node.append(child));
+        return node;
+    }
+    const svg = (width, height, label, ...children) =>
+        el('svg', { viewBox: `0 0 ${width} ${height}`, class: 'fig', role: 'img', 'aria-label': label, style: `max-width:${width}px` }, children);
+    const text = (x, y, value, attrs) =>
+        el('text', { x, y, 'text-anchor': 'middle', 'font-size': 16, fill: INK, ...attrs }, String(value));
+    const line = (x1, y1, x2, y2, attrs) => el('line', { x1, y1, x2, y2, stroke: INK, 'stroke-width': 2, ...attrs });
+    const rect = (x, y, width, height, attrs) => el('rect', { x, y, width, height, fill: PALE, stroke: INK, 'stroke-width': 2, ...attrs });
+    const circle = (cx, cy, r, attrs) => el('circle', { cx, cy, r, fill: PALE, stroke: INK, 'stroke-width': 2, ...attrs });
+    const path = (d, attrs) => el('path', { d, fill: 'none', stroke: INK, 'stroke-width': 2, ...attrs });
+    const poly = (points, attrs) => el('polygon', { points: points.map(p => p.join(',')).join(' '), fill: PALE, stroke: INK, 'stroke-width': 2, ...attrs });
+    const range = count => Array.from({ length: count }, (_, i) => i);
+    const rad = degrees => (degrees * Math.PI) / 180;
+    /** 中心から、右を 0 度として反時計回りに角度を測った点 */
+    const polar = (cx, cy, r, degrees) => [cx + r * Math.cos(rad(degrees)), cy - r * Math.sin(rad(degrees))];
+    const tidy = value => String(Math.round(value * 1000) / 1000);
+    /** 矢印（先が x2, y2） */
+    function arrow(x1, y1, x2, y2, color = RED, width = 3) {
+        const a = Math.atan2(y2 - y1, x2 - x1);
+        const wing = side => [x2 - 11 * Math.cos(a + side), y2 - 11 * Math.sin(a + side)];
+        return el('g', {},
+            line(x1, y1, x2 - 6 * Math.cos(a), y2 - 6 * Math.sin(a), { stroke: color, 'stroke-width': width }),
+            poly([[x2, y2], wing(0.45), wing(-0.45)], { fill: color, stroke: 'none' }));
+    }
+
+    // ---- 数 ----
+    /** 絵文字を大きく見せる */
+    const emoji = (value, note) => svg(320, note ? 120 : 96, note || 'イラスト',
+        text(160, 70, value, { 'font-size': 56 }), note && text(160, 108, note));
+
+    /** たて rows、よこ cols の玉。split 列目で色を変える */
+    function dots(rows, cols, split = cols) {
+        const size = 26;
+        return svg(cols * size + 20, rows * size + 20, `たてに${rows}こ、よこに${cols}この玉`,
+            range(rows).map(r => range(cols).map(c =>
+                circle(23 + c * size, 23 + r * size, 9, { fill: c < split ? BLUE : ORANGE, stroke: 'none' }))));
+    }
+
+    /** groups 人に each こずつ分けたお皿 */
+    function plates(groups, each, rest = 0) {
+        const perRow = 4;
+        const rows = Math.ceil((groups + (rest ? 1 : 0)) / perRow);
+        const cells = range(groups).map(() => each).concat(rest ? [rest] : []);
+        return svg(perRow * 80, rows * 80, `${groups}つのお皿`, cells.map((count, i) => {
+            const x = 40 + (i % perRow) * 80;
+            const y = 40 + Math.floor(i / perRow) * 80;
+            const isRest = i >= groups;
+            return el('g', {},
+                circle(x, y, 34, { fill: isRest ? '#fff4d6' : '#fff', 'stroke-dasharray': isRest ? '5 4' : undefined }),
+                range(count).map(k => {
+                    const [px, py] = count === 1 ? [x, y] : polar(x, y, count > 6 ? 23 : 18, 90 + (360 / count) * k);
+                    return circle(px, py, 6, { fill: isRest ? ORANGE : RED, stroke: 'none' });
+                }));
+        }));
+    }
+
+    /** 数直線。marks は [位置, 文字] の並び、labelEvery 目もりごとに数を書く（0 なら書かない） */
+    function numberLine({ from, to, step, labelEvery = 1, marks = [], jumps = [], unit = '' }) {
+        const x = v => 30 + ((v - from) / (to - from)) * 380;
+        const count = Math.round((to - from) / step);
+        return svg(440, 104, '数直線',
+            line(20, 60, 420, 60),
+            range(count + 1).map(i => {
+                const v = from + i * step;
+                const big = i % labelEvery === 0;
+                return el('g', {}, line(x(v), big ? 50 : 55, x(v), big ? 70 : 65, { 'stroke-width': big ? 2 : 1.2 }),
+                    big && text(x(v), 90, tidy(v) + unit, { 'font-size': 13 }));
+            }),
+            jumps.map(([a, b, label]) => el('g', {},
+                path(`M${x(a)} 48 Q${(x(a) + x(b)) / 2} 14 ${x(b)} 48`, { stroke: ORANGE, 'stroke-width': 3 }),
+                text((x(a) + x(b)) / 2, 22, label, { 'font-size': 13, fill: '#a55b00' }))),
+            marks.map(([v, label]) => el('g', {}, arrow(x(v), 24, x(v), 49), text(x(v), 18, label, { fill: RED, 'font-weight': 'bold' }))));
+    }
+
+    /**
+     * 分数のテープ。bars は [分子, 分母] の並び。どの段も、1 の長さをそろえてかく
+     * wholes: 1 をいくつ分まで見せるか（省くと、いちばん大きい分数に合わせる）
+     */
+    function fractionBars(bars, showLabel = true, wholes = Math.max(...bars.map(([n, d]) => Math.ceil(n / d)))) {
+        const one = 330 / wholes;
+        return svg(400, bars.length * 48 + 6, '分数のテープ', bars.map(([n, d], row) => {
+            const y = 8 + row * 48;
+            const shown = Math.max(1, Math.ceil(n / d));
+            return el('g', {}, range(shown * d).map(i => rect(8 + (i * one) / d, y, one / d, 32, { fill: i < n ? GOLD : '#fff', 'stroke-width': 1.5 })),
+                range(shown).map(i => rect(8 + i * one, y, one, 32, { fill: 'none', 'stroke-width': 3 })),
+                showLabel && text(368, y + 22, `${n}/${d}`));
+        }));
+    }
+
+    /** 長さをくらべるテープ。strips は [長さ, 文字] の並び */
+    function strips(items) {
+        const longest = Math.max(...items.map(([w]) => w));
+        return svg(420, items.length * 44 + 6, '長さをくらべるテープ', items.map(([w, label], row) => el('g', {},
+            rect(8, 6 + row * 44, (w / longest) * 400, 32, { fill: row % 2 ? '#fde3c4' : PALE }), text(8 + (w / longest) * 200, 28 + row * 44, label, { 'font-size': 15 }))));
+    }
+
+    /** 筆算。lines は上から順の文字列。最後の行の上に線を引く */
+    function hissan(lines, rules = [lines.length - 1]) {
+        const width = Math.max(...lines.map(l => l.length));
+        return svg(width * 26 + 40, lines.length * 34 + 12, '筆算',
+            lines.map((value, row) => [...value.replace('-', '−').padStart(width)].map((char, i) =>
+                char !== ' ' && text(33 + i * 26, 32 + row * 34, char, { 'font-size': 25, fill: row === lines.length - 1 ? RED : INK }))),
+            rules.map(row => line(12, 6 + row * 34, width * 26 + 28, 6 + row * 34)));
+    }
+
+    /** わり算の筆算。steps は商の下に書く行（右からのけた数, 文字列） */
+    function hissanDivision(divisor, dividend, quotient, steps = []) {
+        const left = String(divisor).length * 22 + 16;
+        const digits = String(dividend);
+        const right = left + 24 + digits.length * 24;
+        const put = (value, y, shift = 0, attrs) => [...String(value)].reverse().map((char, i) =>
+            text(right - 12 - (i + shift) * 24, y, char, { 'font-size': 24, ...attrs }));
+        return svg(right + 16, 76 + steps.length * 32, 'わり算の筆算',
+            [...String(divisor)].map((char, i) => text(18 + i * 22, 64, char, { 'font-size': 24 })),
+            path(`M${left} 74 Q${left + 12} 56 ${left} 40 L${right + 4} 40`),
+            put(quotient, 30, 0, { fill: RED }), put(digits, 64),
+            steps.map(([shift, value], i) => el('g', {}, put(value, 96 + i * 32, shift),
+                i % 2 === 0 && line(right - 6 - (shift + value.length) * 24, 102 + i * 32, right + 4, 102 + i * 32, { 'stroke-width': 1.5 }))));
+    }
+
+    /** テープ図。parts は [長さ, 文字] の並び、total は全体の文字 */
+    function tape(parts, total) {
+        const sum = parts.reduce((s, [w]) => s + w, 0);
+        let x = 10;
+        return svg(420, 96, 'テープ図',
+            path('M10 40 Q12 24 40 24 L380 24 Q408 24 410 40', { 'stroke-width': 1.5 }),
+            text(210, 18, total),
+            parts.map(([w, label], i) => {
+                const width = (w / sum) * 400;
+                const node = el('g', {}, rect(x, 46, width, 36, { fill: i % 2 ? '#fde3c4' : PALE }), text(x + width / 2, 70, label, { 'font-size': 15 }));
+                x += width;
+                return node;
+            }));
+    }
+
+    /** そろばん。digits は左の位からの数字、point は一の位の列（右から数えて 0 から） */
+    function soroban(digits, point = 0) {
+        const cols = String(digits).split('').map(Number);
+        const w = cols.length * 44 + 28;
+        return svg(w, 176, 'そろばん',
+            rect(4, 4, w - 8, 168, { fill: '#fff8ea', 'stroke-width': 5, stroke: '#7a4a21' }),
+            cols.map((digit, i) => {
+                const x = 36 + i * 44;
+                const five = digit >= 5;
+                const ones = digit % 5;
+                const bead = (y, on) => poly([[x - 19, y], [x - 7, y - 11], [x + 7, y - 11], [x + 19, y], [x + 7, y + 11], [x - 7, y + 11]],
+                    { fill: on ? ORANGE : '#d8b48a', stroke: '#7a4a21', 'stroke-width': 1.5 });
+                return el('g', {}, line(x, 8, x, 168, { stroke: '#a9743f' }), bead(five ? 39 : 21, five),
+                    range(4).map(k => bead(k < ones ? 69 + k * 23 : 88 + k * 23 - 0.5, k < ones)));
+            }),
+            line(6, 54, w - 6, 54, { 'stroke-width': 5, stroke: '#7a4a21' }),
+            circle(36 + (cols.length - 1 - point) * 44, 54, 3, { fill: '#fff', stroke: 'none' }));
+    }
+
+    // ---- 量 ----
+    function clock(hour, minute, second) {
+        const hand = (degrees, length, width, color) => {
+            const [x, y] = polar(90, 90, length, 90 - degrees);
+            return line(90, 90, x, y, { 'stroke-width': width, stroke: color || INK, 'stroke-linecap': 'round' });
+        };
+        return svg(180, 180, '時計', circle(90, 90, 82, { fill: '#fff', 'stroke-width': 4 }),
+            range(60).map(i => {
+                const [x1, y1] = polar(90, 90, 80, i * 6);
+                const [x2, y2] = polar(90, 90, i % 5 ? 76 : 71, i * 6);
+                return line(x1, y1, x2, y2, { 'stroke-width': i % 5 ? 1 : 2.5 });
+            }),
+            range(12).map(i => { const [x, y] = polar(90, 90, 59, 90 - (i + 1) * 30); return text(x, y + 6, i + 1); }),
+            hand((hour % 12) * 30 + minute / 2, 38, 6), hand(minute * 6, 58, 4),
+            second !== undefined && hand(second * 6, 66, 1.5, RED), circle(90, 90, 4, { fill: INK }));
+    }
+
+    /** はかり。grams を max までの目もりで指す */
+    function scale(grams, max = 1000) {
+        const cx = 120; const cy = 130;
+        const big = max / 10;
+        const at = (g, r) => polar(cx, cy, r, 90 - (g / max) * 360);
+        const [nx, ny] = at(grams, 72);
+        return svg(240, 240, 'はかり', rect(50, 8, 140, 12, { fill: '#cfd8dc' }), rect(112, 20, 16, 14, { fill: '#cfd8dc' }),
+            circle(cx, cy, 98, { fill: '#fff', 'stroke-width': 4 }),
+            range(100).map(i => {
+                const [x1, y1] = at((i * max) / 100, 92);
+                const [x2, y2] = at((i * max) / 100, i % 10 === 0 ? 78 : i % 5 === 0 ? 83 : 87);
+                return line(x1, y1, x2, y2, { 'stroke-width': i % 10 ? 1 : 2.5 });
+            }),
+            range(10).map(i => {
+                const [x, y] = at(i * big, 62);
+                const g = i * big;
+                return text(x, y + 5, g >= 1000 && g % 1000 === 0 ? `${g / 1000}kg` : g, { 'font-size': 13 });
+            }),
+            line(cx, cy, nx, ny, { stroke: RED, 'stroke-width': 3 }), circle(cx, cy, 5, { fill: RED, stroke: 'none' }));
+    }
+
+    /** てんびん。tilt は -1（左が重い）0（つりあう）1（右が重い） */
+    function balance(left, right, tilt = 0) {
+        const pan = (x, y, label) => el('g', {}, line(x, y, x - 26, y + 48, { 'stroke-width': 1.5 }), line(x, y, x + 26, y + 48, { 'stroke-width': 1.5 }),
+            path(`M${x - 34} ${y + 48} Q${x} ${y + 70} ${x + 34} ${y + 48} Z`, { fill: GOLD }), text(x, y + 44, label, { 'font-size': 22 }));
+        const d = 18 * tilt;
+        return svg(320, 180, 'てんびん', line(160, 40, 160, 160, { 'stroke-width': 6 }), rect(110, 158, 100, 12, { fill: INK }),
+            line(70, 40 - d, 250, 40 + d, { 'stroke-width': 5 }), pan(70, 40 - d, left), pan(250, 40 + d, right));
+    }
+
+    // ---- 図形 ----
+    function round(kind, label = '') {
+        const c = 100;
+        return svg(200, 200, '円', circle(c, c, 84),
+            kind !== 'none' && circle(c, c, 4, { fill: RED, stroke: 'none' }),
+            (kind === 'radius' || kind === 'all') && line(c, c, c + 84, c, { stroke: RED, 'stroke-width': 3 }),
+            (kind === 'diameter' || kind === 'all') && line(...polar(c, c, 84, 60), ...polar(c, c, 84, 240), { stroke: BLUE, 'stroke-width': 3 }),
+            kind === 'chords' && [[20, 160], [60, 240], [340, 215], [320, 260]].map(([a, b], i) => el('g', {},
+                line(...polar(c, c, 84, a), ...polar(c, c, 84, b), { stroke: i === 1 ? RED : BLUE }),
+                text(...polar(c, c - 2, 94, a).map(v => Math.min(192, Math.max(12, v))), 'アイウエ'[i], { 'font-size': 15 }))),
+            text(kind === 'diameter' ? c - 26 : c + 42, c - 8, label, { fill: RED }));
+    }
+
+    /** 半径 r の円を箱にならべた図 */
+    const ballsInBox = (cols, rows, label) => svg(cols * 60 + 60, rows * 60 + 50, '箱に入ったボール',
+        rect(30, 10, cols * 60, rows * 60, { fill: '#fff8ea' }),
+        range(rows).map(r => range(cols).map(c => circle(60 + c * 60, 40 + r * 60, 30, { fill: '#ffd7d7' }))),
+        text(30 + cols * 30, rows * 60 + 36, label));
+
+    /** 三角形をならべる。kinds は 'equilateral' | 'isosceles' | 'right' | 'scalene' */
+    function triangles(kinds, showTicks = false) {
+        const shapes = new Map([
+            ['equilateral', [[50, 16.6], [10, 86], [90, 86]]],
+            ['isosceles', [[50, 6], [24, 86], [76, 86]]],
+            ['right', [[18, 20], [18, 86], [92, 86]]],
+            ['scalene', [[70, 22], [8, 86], [94, 86]]],
+        ]);
+        const names = kinds.length > 1 ? 'あいうえお' : '';
+        return svg(kinds.length * 110, 122, '三角形', kinds.map((kind, i) => {
+            const points = shapes.get(kind).map(([x, y]) => [x + i * 110, y]);
+            const tick = (a, b) => {
+                const mx = (a[0] + b[0]) / 2; const my = (a[1] + b[1]) / 2;
+                const angle = Math.atan2(b[1] - a[1], b[0] - a[0]) + Math.PI / 2;
+                return line(mx - 7 * Math.cos(angle), my - 7 * Math.sin(angle), mx + 7 * Math.cos(angle), my + 7 * Math.sin(angle), { stroke: RED });
+            };
+            return el('g', {}, poly(points), kind === 'right' && path(`M${18 + i * 110} 74 h12 v12`, { stroke: RED }),
+                showTicks && kind !== 'scalene' && kind !== 'right' && [tick(points[0], points[1]), tick(points[0], points[2]), kind === 'equilateral' && tick(points[1], points[2])],
+                names && text(50 + i * 110, 114, names[i]));
+        }));
+    }
+
+    /** 角。protractor を付けると分度器を重ねる */
+    function angle(degrees, protractor = false, label = '') {
+        const cx = 160; const cy = degrees > 180 ? 130 : 160;
+        const [ex, ey] = polar(cx, cy, 125, degrees);
+        const [ax, ay] = polar(cx, cy, 34, degrees);
+        return svg(320, degrees > 180 ? 262 : 185, protractor ? '分度器で測った角' : '角',
+            protractor && path(`M${cx - 130} ${cy} A130 130 0 0 1 ${cx + 130} ${cy} Z`, { fill: '#eef7ee', stroke: GREEN }),
+            protractor && range(37).map(i => {
+                const [x1, y1] = polar(cx, cy, 130, i * 5);
+                const [x2, y2] = polar(cx, cy, i % 2 ? 124 : 118, i * 5);
+                const [tx, ty] = polar(cx, cy, 107, i * 5);
+                return el('g', {}, line(x1, y1, x2, y2, { stroke: GREEN, 'stroke-width': 1.3 }),
+                    i % 6 === 0 && text(tx, ty + (i % 36 ? 5 : -3), i * 5, { 'font-size': 13, fill: '#236b3b' }));
+            }),
+            path(`M${cx + 34} ${cy} A34 34 0 ${degrees > 180 ? 1 : 0} 0 ${ax} ${ay}`, { stroke: ORANGE, 'stroke-width': 4 }),
+            line(cx, cy, cx + 135, cy, { 'stroke-width': 3 }), line(cx, cy, ex, ey, { 'stroke-width': 3, stroke: RED }),
+            circle(cx, cy, 4, { fill: INK }), label && text(...polar(cx, cy - 2, 58, Math.min(degrees, 180) / 2), label, { 'font-weight': 'bold' }));
+    }
+
+    /** 1 cm² のますを並べた長方形 */
+    function gridRect(rows, cols, { unit = 'cm', showCells = true, size = 24 } = {}) {
+        return svg(cols * size + 90, rows * size + 44, `たて${rows}${unit}、横${cols}${unit}の長方形`,
+            rect(60, 10, cols * size, rows * size),
+            showCells && [range(cols - 1).map(i => line(60 + (i + 1) * size, 10, 60 + (i + 1) * size, 10 + rows * size, { 'stroke-width': 0.8 })),
+                range(rows - 1).map(i => line(60, 10 + (i + 1) * size, 60 + cols * size, 10 + (i + 1) * size, { 'stroke-width': 0.8 }))],
+            text(30, 15 + (rows * size) / 2, `${rows}${unit}`), text(60 + (cols * size) / 2, rows * size + 32, `${cols}${unit}`));
+    }
+
+    /** 右上が欠けた L 字の図形（単位 cm） */
+    function lShape(height, width, cutHeight, cutWidth) {
+        const k = 22; const x = 56; const y = 30;
+        return svg(width * k + 116, height * k + 66, 'Lの字の形',
+            poly([[x, y], [x + (width - cutWidth) * k, y], [x + (width - cutWidth) * k, y + cutHeight * k], [x + width * k, y + cutHeight * k], [x + width * k, y + height * k], [x, y + height * k]]),
+            text(28, y + (height * k) / 2 + 5, `${height}cm`), text(x + (width * k) / 2, y + height * k + 24, `${width}cm`),
+            text(x + ((width - cutWidth) * k) / 2, 22, `${width - cutWidth}cm`),
+            text(x + width * k + 28, y + ((height + cutHeight) * k) / 2 + 5, `${height - cutHeight}cm`));
+    }
+
+    /** 四角形をならべる */
+    function quads(kinds) {
+        const shapes = new Map([
+            ['trapezoid', [[34, 20], [74, 20], [98, 80], [8, 80]]],
+            ['parallelogram', [[32, 22], [102, 22], [78, 80], [8, 80]]],
+            ['rhombus', [[55, 10], [96, 50], [55, 90], [14, 50]].map(([x, y]) => [x, 50 + (y - 50) * 0.72])],
+            ['rectangle', [[10, 24], [100, 24], [100, 78], [10, 78]]],
+            ['square', [[24, 18], [86, 18], [86, 80], [24, 80]]],
+            ['irregular', [[20, 14], [92, 34], [78, 84], [8, 70]]],
+        ]);
+        const names = kinds.length > 1 ? 'あいうえお' : '';
+        return svg(kinds.length * 112, 120, '四角形', kinds.map((kind, i) => el('g', {},
+            poly(shapes.get(kind).map(([x, y]) => [x + i * 112, y])), names && text(55 + i * 112, 112, names[i]))));
+    }
+
+    /** 2 本の直線。'perpendicular' | 'parallel' | 'slant' を並べる */
+    function linePairs(kinds) {
+        const names = kinds.length > 1 ? 'あいうえお' : '';
+        return svg(kinds.length * 120, 126, '2本の直線', kinds.map((kind, i) => {
+            const x = i * 120;
+            const pair = kind === 'perpendicular' ? [[20, 30, 100, 78], [84, 14, 36, 94]]
+                : kind === 'parallel' ? [[14, 60, 90, 16], [28, 92, 104, 48]] : [[14, 30, 106, 46], [20, 92, 98, 26]];
+            return el('g', {}, pair.map(p => line(p[0] + x, p[1], p[2] + x, p[3], { 'stroke-width': 3 })), names && text(60 + x, 118, names[i]));
+        }));
+    }
+
+    /** 直方体の見取図。label を付けると頂点に名前を書く */
+    function box(width, depth, height, { labels = false, sizes = false } = {}) {
+        const k = 20; const x = 40; const y = 26 + depth * k * 0.5;
+        const dx = depth * k * 0.5; const w = width * k; const h = height * k;
+        const front = [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+        const back = front.map(([a, b]) => [a + dx, b - dx]);
+        const hidden = { 'stroke-dasharray': '5 4', stroke: '#7d93a5' };
+        const names = [[back[0], 'ア', -10, -4], [back[1], 'イ', 12, -4], [front[1], 'ウ', 13, 16], [front[0], 'エ', -12, 6],
+            [back[3], 'オ', 12, -6], [back[2], 'カ', 13, 6], [front[2], 'キ', 10, 20], [front[3], 'ク', -10, 20]];
+        return svg(w + dx + 90, h + dx + 64, '直方体の見取図',
+            poly([front[0], front[1], back[1], back[0]], { fill: '#eef6fc' }), poly([front[1], back[1], back[2], front[2]], { fill: '#c7dff1' }), poly(front),
+            line(...back[3], ...back[0], hidden), line(...back[3], ...back[2], hidden), line(...back[3], ...front[3], hidden),
+            labels && names.map(([p, name, ox, oy]) => text(p[0] + ox, p[1] + oy, name)),
+            sizes && [text(x + w / 2, y + h + 22, `${width}cm`), text(x + w + dx + 26, y - dx + h / 2, `${height}cm`),
+                text(x + w + dx / 2 + 24, y + h - dx / 2 + 12, `${depth}cm`)]);
+    }
+
+    /** 正方形をつないだ図。cells は [列, 行, 文字] の並び */
+    function squares(cells, size = 40) {
+        const cols = Math.max(...cells.map(c => c[0])) + 1;
+        const rows = Math.max(...cells.map(c => c[1])) + 1;
+        return svg(cols * size + 10, rows * size + 10, '正方形をつないだ形', cells.map(([c, r, name]) => el('g', {},
+            rect(5 + c * size, 5 + r * size, size, size), name && text(5 + (c + 0.5) * size, 11 + (r + 0.5) * size, name))));
+    }
+
+    /** 方眼の上の点。points は [横, たて, 文字] の並び */
+    function coordinates(points, cols = 6, rows = 5) {
+        const x = v => 34 + v * 40; const y = v => 20 + (rows - v) * 40;
+        return svg(cols * 40 + 60, rows * 40 + 56, '横とたての位置',
+            range(cols + 1).map(i => el('g', {}, line(x(i), y(0), x(i), y(rows), { 'stroke-width': i ? 0.8 : 2 }), text(x(i), y(0) + 20, i, { 'font-size': 14 }))),
+            range(rows + 1).map(i => el('g', {}, line(x(0), y(i), x(cols), y(i), { 'stroke-width': i ? 0.8 : 2 }), i > 0 && text(x(0) - 14, y(i) + 5, i, { 'font-size': 14 }))),
+            points.map(([px, py, name]) => el('g', {}, circle(x(px), y(py), 7, { fill: RED, stroke: 'none' }), text(x(px) + 16, y(py) - 9, name))));
+    }
+
+    // ---- グラフと表 ----
+    /** ぼうグラフ。data は [名前, 数] の並び */
+    function bars(data, { max, step, unit = '' }) {
+        const y = v => 190 - (v / max) * 160;
+        const gap = 330 / data.length;
+        return svg(390, 226, 'ぼうグラフ', text(24, 18, unit && `(${unit})`, { 'font-size': 13 }),
+            range(max / step + 1).map(i => el('g', {}, line(44, y(i * step), 380, y(i * step), { 'stroke-width': 0.7 }), text(26, y(i * step) + 5, tidy(i * step), { 'font-size': 13 }))),
+            data.map(([name, value], i) => el('g', {}, rect(52 + i * gap, y(value), gap * 0.62, 190 - y(value), { fill: BLUE, stroke: 'none' }),
+                text(52 + i * gap + gap * 0.31, 210, name, { 'font-size': 14 }))),
+            line(44, 30, 44, 190), line(44, 190, 380, 190));
+    }
+
+    /** 折れ線グラフ。series は数の並び、またはその並び */
+    function lineGraph(labels, series, { min = 0, max, step, unit = '', names = [] }) {
+        const sets = Array.isArray(series[0]) ? series : [series];
+        const y = v => 200 - ((v - min) / (max - min)) * 165;
+        const x = i => 60 + (i * 320) / (labels.length - 1);
+        const colors = [RED, BLUE];
+        return svg(420, 240, '折れ線グラフ', text(28, 18, unit && `(${unit})`, { 'font-size': 13 }),
+            range(Math.round((max - min) / step) + 1).map(i => el('g', {}, line(48, y(min + i * step), 392, y(min + i * step), { 'stroke-width': 0.7 }),
+                text(28, y(min + i * step) + 5, tidy(min + i * step), { 'font-size': 13 }))),
+            labels.map((name, i) => text(x(i), 222, name, { 'font-size': 13 })),
+            sets.map((values, s) => el('g', {},
+                el('polyline', { points: values.map((v, i) => `${x(i)},${y(v)}`).join(' '), fill: 'none', stroke: colors[s], 'stroke-width': 3, 'stroke-dasharray': s ? '7 4' : undefined }),
+                values.map((v, i) => circle(x(i), y(v), 4, { fill: colors[s], stroke: 'none' })),
+                names[s] && text(x(labels.length - 1) - 24, y(values[values.length - 1]) + (s ? 20 : -12), names[s], { fill: colors[s], 'font-size': 14 }))),
+            line(48, 30, 48, 200), line(48, 200, 392, 200));
+    }
+
+    /** 表。はじめの行とはじめの列は見出し */
+    function table(rows) {
+        const node = document.createElement('table');
+        node.className = 'fig-table';
+        rows.forEach((cells, r) => {
+            const tr = document.createElement('tr');
+            cells.forEach((value, c) => tr.appendChild(fill(document.createElement(r === 0 || c === 0 ? 'th' : 'td'), value)));
+            node.appendChild(tr);
+        });
+        return node;
+    }
+
+    // ---- 理科 ----
+    /** 上から見た、棒のかげ。hour は 6〜18 時 */
+    function shadow(hour) {
+        const cx = 170; const cy = 130;
+        const sunAngle = ((hour - 12) / 6) * 90; // 0 で南、-90 で東
+        const sun = [cx - 118 * Math.sin(rad(sunAngle)), cy + 92 * Math.cos(rad(sunAngle))];
+        const length = 26 + 60 * (Math.abs(hour - 12) / 6);
+        const a = Math.atan2(cy - sun[1], cx - sun[0]);
+        const tip = [cx + length * Math.cos(a), cy + length * Math.sin(a)];
+        return svg(340, 262, '上から見た太陽とぼうのかげ', circle(cx, cy, 104, { fill: '#f3ead7', stroke: '#c9b48c' }),
+            [['北', cx, 18], ['南', cx, 257], ['東', 322, cy + 6], ['西', 18, cy + 6]].map(([name, x, y]) => text(x, y, name, { 'font-weight': 'bold' })),
+            line(cx, cy, ...tip, { 'stroke-width': 9, stroke: '#7b7b86' }), circle(cx, cy, 7, { fill: '#8a5a2b' }),
+            circle(...sun, 16, { fill: GOLD, stroke: ORANGE }), text(sun[0], sun[1] + 5, '日', { 'font-size': 13 }));
+    }
+
+    /** 月の形。age は新月からの日数（0〜29） */
+    function moon(age, size = 180) {
+        const r = size * 0.4; const c = size / 2;
+        const phase = (age % 29.5) / 29.5;
+        const k = Math.cos(2 * Math.PI * phase);
+        const waxing = phase <= 0.5;
+        const edge = waxing ? 1 : 0;
+        const bulge = Math.abs(k) * r;
+        const inner = waxing ? (k > 0 ? 0 : 1) : (k > 0 ? 1 : 0);
+        return svg(size, size, '月', rect(0, 0, size, size, { fill: '#14213d', stroke: 'none', rx: 14 }), circle(c, c, r, { fill: '#2b3a5c', stroke: 'none' }),
+            path(`M${c} ${c - r} A${r} ${r} 0 0 ${edge} ${c} ${c + r} A${bulge} ${r} 0 0 ${inner} ${c} ${c - r} Z`, { fill: '#ffe9a8', stroke: 'none' }));
+    }
+
+    /**
+     * かん電池と豆電球の回路
+     * cells: 電池の数、mode: 'series' | 'parallel'、closed: つながっているか、load: 光らせる物か 'M'（モーター）、reverse: 電池の向き
+     */
+    function circuit({ cells = 1, mode = 'series', closed = true, load = '💡', reverse = false } = {}) {
+        const battery = (x, y) => el('g', {}, rect(x - 34, y - 13, 60, 26, { fill: reverse ? INK : ORANGE }), rect(x - 34, y - 13, 30, 26, { fill: reverse ? ORANGE : INK }),
+            rect(reverse ? x - 41 : x + 26, y - 5, 7, 10, { fill: '#ccc' }), text(x + 14, y + 6, reverse ? '−' : '＋', { fill: '#fff' }), text(x - 19, y + 6, reverse ? '＋' : '−', { fill: '#fff' }));
+        const level = !closed ? 0 : mode === 'series' ? cells : 1;
+        const wire = { stroke: closed ? RED : INK, 'stroke-width': 3 };
+        const y = 170;
+        const right = cells === 2 && mode === 'series' ? 236 : reverse ? 186 : 192;
+        return svg(320, 214, '電気の回路',
+            level > 0 && load === '💡' && range(8).map(i => line(...polar(160, 46, 32, i * 45 + 22), ...polar(160, 46, 32 + level * 11, i * 45 + 22), { stroke: '#f5a300', 'stroke-width': 1.5 + level * 1.5 })),
+            load === '💡' ? el('g', {}, circle(160, 46, 25, { fill: ['#eef2f5', '#fff0a8', '#ffd21f'][level] }), path('M150 58 L154 42 L160 52 L166 42 L170 58'))
+                : el('g', {}, circle(160, 46, 27, { fill: '#cfd8dc' }), text(160, 53, 'M', { 'font-size': 20 }),
+                    level > 0 && path(reverse ? 'M195 62 A40 40 0 0 0 195 28' : 'M125 62 A40 40 0 0 1 125 28', { stroke: RED, 'stroke-width': level * 2 }),
+                    level > 0 && text(reverse ? 228 : 92, 50, ['', 'くるくる', 'びゅんびゅん'][level], { 'font-size': 13, fill: RED })),
+            path(`M135 60 L40 60 L40 ${y} L${cells === 2 && mode === 'series' ? 80 : 126} ${y}`, wire),
+            closed ? path(`M186 60 L280 60 L280 ${y} L${right} ${y}`, wire)
+                    : path(`M186 60 L280 60 L280 94 M300 112 L280 138 L280 ${y} L${right} ${y}`, wire),
+            cells === 1 && battery(160, y),
+            cells === 2 && mode === 'series' && [battery(114, y), battery(203, y), line(147, y, 169, y, wire)],
+            cells === 2 && mode === 'parallel' && [path('M96 170 L96 126 L126 126 M192 126 L224 126 L224 170', wire), battery(160, 126), battery(160, y)]);
+    }
+
+    /** ぼうじしゃく 2 本。left・right は向かい合う極 */
+    function magnets(left, right) {
+        const color = pole => (pole === 'N' ? RED : BLUE);
+        const other = pole => (pole === 'N' ? 'S' : 'N');
+        const attract = left !== right;
+        const bar = (x, a, b) => el('g', {}, rect(x, 40, 50, 36, { fill: color(a) }), rect(x + 50, 40, 50, 36, { fill: color(b) }),
+            text(x + 25, 65, a, { fill: '#fff', 'font-size': 20 }), text(x + 75, 65, b, { fill: '#fff', 'font-size': 20 }));
+        return svg(340, 116, '2本のぼうじしゃく', bar(attract ? 54 : 24, other(left), left), bar(attract ? 186 : 216, right, other(right)),
+            attract ? [arrow(80, 98, 130, 98, GREEN), arrow(260, 98, 210, 98, GREEN)] : [arrow(120, 98, 70, 98), arrow(220, 98, 270, 98)]);
+    }
+
+    /** 注射器。kind は 'air' | 'water'、push は 0〜10 の力 */
+    function syringe(kind, push) {
+        const top = kind === 'air' ? 50 + push * 7 : 50;
+        return svg(220, 220, kind === 'air' ? '空気の入った注射器' : '水の入った注射器',
+            rect(78, top, 64, 180 - top, { fill: kind === 'air' ? `rgba(120,190,230,${0.18 + push * 0.05})` : '#4da3e0', stroke: 'none' }),
+            kind === 'air' && range(18).map(i => circle(88 + (i % 6) * 9, top + 12 + Math.floor(i / 6) * ((168 - top) / 3), 2.6, { fill: BLUE, stroke: 'none' })),
+            path('M78 26 L78 180 L142 180 L142 26', { 'stroke-width': 4 }), rect(72, 180, 76, 14, { fill: '#8d6e63' }),
+            rect(80, top - 10, 60, 10, { fill: INK }), line(110, top - 10, 110, 8, { 'stroke-width': 8 }),
+            push > 0 && arrow(180, 14, 180, 14 + 16 + push * 5), push > 0 && arrow(40, 176, 40, 176 - 16 - push * 5, GREEN),
+            text(180, 118, push ? 'おす力' : '', { 'font-size': 13, fill: RED }), text(40, 206, push ? 'おし返す力' : '', { 'font-size': 12, fill: '#236b3b' }));
+    }
+
+    /** こん虫の体（頭・むね・はら） */
+    const insect = (names = ['頭', 'むね', 'はら']) => svg(340, 200, 'こん虫の体を上から見た図',
+        [[140, 40, 118, 20], [160, 40, 168, 10], [186, 40, 214, 18]].map(([x, , tx, ty]) => [
+            line(x, 84, tx, ty + 8, { 'stroke-width': 4 }), line(x, 104, tx, 180 - ty, { 'stroke-width': 4 })]),
+        path('M88 84 Q60 60 44 66', { 'stroke-width': 3 }), path('M88 104 Q60 128 44 122', { 'stroke-width': 3 }),
+        circle(104, 94, 20, { fill: '#ffb74d' }), circle(160, 94, 32, { fill: '#81c784' }), el('ellipse', { cx: 246, cy: 94, rx: 56, ry: 26, fill: '#64b5f6', stroke: INK, 'stroke-width': 2 }),
+        circle(96, 85, 3.5, { fill: INK }), circle(96, 103, 3.5, { fill: INK }),
+        text(106, 99, names[0], { 'font-size': 14 }), text(160, 99, names[1], { 'font-size': 14 }), text(246, 99, names[2], { 'font-size': 14 }));
+
+    /** 植物の体（葉・くき・根） */
+    const plant = (names = ['葉', 'くき', '根']) => svg(300, 230, '植物の体',
+        rect(20, 150, 260, 76, { fill: '#e2c9a6', stroke: 'none' }), line(140, 40, 140, 150, { stroke: GREEN, 'stroke-width': 8 }),
+        path('M140 110 Q90 110 72 74 Q120 70 140 110 Z M140 84 Q186 84 206 48 Q160 46 140 84 Z', { fill: '#7bc67e', stroke: GREEN }), circle(140, 32, 16, { fill: '#ff8a9a', stroke: RED }),
+        path('M140 150 L140 212 M140 164 Q112 176 100 204 M140 168 Q170 178 182 204 M140 182 Q124 196 122 216 M140 186 Q156 198 160 216', { stroke: '#8a5a2b', 'stroke-width': 3 }),
+        [[names[0], 226, 60], [names[1], 176, 132], [names[2], 222, 194]].map(([name, x, y]) => text(x, y, name, { 'font-size': 18, 'font-weight': 'bold' })));
+
+    /** 虫めがねで日光を集める。distance は紙からの近さ 0〜10（8 で一番小さい） */
+    function lens(distance) {
+        const half = 6 + Math.abs(8 - distance) * 6;
+        const y = 50; const paper = 70 + distance * 14;
+        const cross = distance > 8;
+        return svg(300, 256, '虫めがねで集めた日光',
+            range(5).map(i => line(100 + i * 25, 4, 100 + i * 25, y, { stroke: ORANGE })),
+            poly([[100, y], [200, y], [150 + (cross ? -half : half), paper], [150 - (cross ? -half : half), paper]], { fill: '#fff0a8', stroke: 'none' }),
+            el('ellipse', { cx: 150, cy: y, rx: 58, ry: 9, fill: '#bfe3f7', stroke: INK, 'stroke-width': 2 }),
+            line(208, y, 262, y, { 'stroke-width': 7 }), rect(60, paper, 180, 10, { fill: '#5d6d7e', stroke: 'none' }),
+            el('ellipse', { cx: 150, cy: paper + 1, rx: half, ry: 4, fill: '#fff', stroke: ORANGE }), text(150, paper + 32, '黒い紙', { 'font-size': 14 }));
+    }
+
+    /** ゴムで走る車。stretch は引いた長さ(cm) */
+    function rubberCar(stretch, distance) {
+        const x = 70 + distance * 0.5;
+        return svg(420, 110, 'ゴムで走る車', line(20, 80, 410, 80), line(60, 40, 60, 80, { 'stroke-width': 5, stroke: GREEN }),
+            range(7).map(i => el('g', {}, line(70 + i * 50, 80, 70 + i * 50, 88), text(70 + i * 50, 104, `${i}m`, { 'font-size': 13 }))),
+            line(60, 30, 60 - stretch * 3, 30, { stroke: RED, 'stroke-width': 4 }), el('g', { transform: `translate(${2 * x} 0) scale(-1 1)` }, text(x, 78, '🚗', { 'font-size': 32 })));
+    }
+
+    /** うでの曲げのばし。bend は 0（のばす）〜 1（曲げる） */
+    function arm(bend) {
+        const [hx, hy] = polar(190, 150, 110, 10 + bend * 110);
+        const bulge = 10 + bend * 20;
+        return svg(330, 230, 'うでの骨と筋肉', line(40, 150, 190, 150, { stroke: '#d9c9a3', 'stroke-width': 16, 'stroke-linecap': 'round' }),
+            line(190, 150, hx, hy, { stroke: '#d9c9a3', 'stroke-width': 14, 'stroke-linecap': 'round' }), circle(190, 150, 11, { fill: '#fff' }),
+            path(`M60 140 Q120 ${136 - bulge * 2} ${190 + (hx - 190) * 0.25} ${150 + (hy - 150) * 0.25} Q130 ${146 - bulge * 0.2} 60 140 Z`, { fill: '#e57373', stroke: RED }),
+            path(`M60 160 Q120 ${200 - bulge * 0.8} 196 162 Q120 164 60 160 Z`, { fill: '#f4a9a9', stroke: RED }),
+            text(hx + 6, hy - 4, '✋', { 'font-size': 32 }), text(112, 88, bend > 0.5 ? 'ちぢむ' : 'ゆるむ', { fill: RED }), text(112, 218, bend > 0.5 ? 'ゆるむ' : 'ちぢむ', { fill: RED }));
+    }
+
+    /** 星空。stars は [x, y, 大きさ, 色, 名前] の並び、links は結ぶ番号 */
+    const sky = (stars, links = [], note = '') => svg(340, 240, '星空の図', rect(0, 0, 340, 240, { fill: '#14213d', stroke: 'none', rx: 14 }),
+        links.map(([a, b]) => line(stars[a][0], stars[a][1], stars[b][0], stars[b][1], { stroke: '#6f86b5', 'stroke-width': 1.2 })),
+        stars.map(([x, y, r, color, name]) => el('g', {}, circle(x, y, r, { fill: color, stroke: 'none' }), name && text(x, y - r - 6, name, { fill: '#fff', 'font-size': 13 }))),
+        note && text(170, 230, note, { fill: '#c9d6f0', 'font-size': 13 }));
+    /** オリオン座。turn で全体を回す（度） */
+    function orion(turn = 0, dx = 0, dy = 0, named = true) {
+        const base = [[-40, -55, 6, '#ff9a7a', 'ベテルギウス'], [36, -48, 4, '#fff'], [-14, 2, 3.5, '#fff'], [0, -2, 3.5, '#fff'], [14, -7, 3.5, '#fff'], [-30, 58, 4, '#fff'], [44, 50, 6, '#a9d0ff', 'リゲル']];
+        const stars = base.map(([x, y, r, color, name]) => {
+            const a = rad(turn);
+            return [170 + dx + x * Math.cos(a) - y * Math.sin(a), 118 + dy + x * Math.sin(a) + y * Math.cos(a), r, color, named ? name : ''];
+        });
+        return sky(stars, [[0, 1], [0, 2], [1, 4], [2, 3], [3, 4], [2, 5], [4, 6], [5, 6]]);
+    }
+    /** 時刻で動く星座。hour は 18〜30 時（東から南を通って西へ） */
+    function starPath(hour) {
+        const t = (hour - 18) / 12;
+        const degrees = 160 - t * 140;
+        const x = 170 - 118 * Math.cos(rad(180 - degrees));
+        const y = 205 - 120 * Math.sin(rad(degrees));
+        const a = rad((t - 0.5) * 80);
+        const pattern = [[-15, -20], [14, -18], [-5, 1], [0, 0], [5, -2], [-11, 21], [16, 18]].map(([px, py]) =>
+            circle(x + px * Math.cos(a) - py * Math.sin(a), y + px * Math.sin(a) + py * Math.cos(a), 2.8, { fill: '#fff', stroke: 'none' }));
+        return svg(340, 240, '南の空と星座', rect(0, 0, 340, 240, { fill: '#14213d', stroke: 'none', rx: 14 }), rect(0, 206, 340, 34, { fill: '#24433a', stroke: 'none' }),
+            pattern, [['東', 30], ['南', 170], ['西', 310]].map(([name, px]) => text(px, 229, name, { fill: '#fff' })));
+    }
+
+    /** 氷を熱しつづけたときの温度。t は 0〜10 */
+    function boiling(t) {
+        const temp = [[0, -10], [1, 0], [3, 0], [7, 100], [10, 100]];
+        const x = v => 50 + v * 31; const y = v => 170 - v * 1.3;
+        const i = temp.findIndex(([a], k) => k + 1 < temp.length && t <= temp[k + 1][0] && t >= a);
+        const [[a, p], [b, q]] = [temp[i], temp[i + 1]];
+        const now = p + ((q - p) * (t - a)) / (b - a);
+        const past = temp.filter(([v]) => v < t).concat([[t, now]]);
+        const figure = svg(380, 220, '温度の変わり方のグラフ', [0, 20, 40, 60, 80, 100].map(v => el('g', {}, line(50, y(v), 364, y(v), { 'stroke-width': 0.7 }), text(28, y(v) + 5, `${v}℃`, { 'font-size': 12 }))),
+            line(50, 26, 50, 190), line(50, 190, 364, 190), text(214, 210, '熱した時間 →', { 'font-size': 13 }),
+            el('polyline', { points: past.map(([v, w]) => `${x(v)},${y(w)}`).join(' '), fill: 'none', stroke: RED, 'stroke-width': 4 }), circle(x(t), y(now), 6, { fill: RED, stroke: 'none' }));
+        return { figure, temperature: Math.round(now) };
+    }
+
+    /** 温まり方。kind は 'metal' | 'water'、t は 0〜10 */
+    function heating(kind, t) {
+        const warm = f => `rgb(${Math.round(120 + 135 * f)},${Math.round(180 - 90 * f)},${Math.round(230 - 170 * f)})`;
+        const clamp = v => Math.max(0, Math.min(1, v));
+        if (kind === 'metal') {
+            return svg(340, 130, '金ぞくのぼうを熱する図', range(20).map(i => rect(30 + i * 14, 40, 14.5, 20, { fill: warm(clamp(t / 4 - i / 10)), stroke: 'none' })), text(40, 104, '🔥', { 'font-size': 34 }));
+        }
+        return svg(260, 230, '水を熱する図', range(8).map(i => rect(60, 40 + i * 15, 140, 15.5, { fill: warm(clamp(t / 4 - i / 5.5)), stroke: 'none' })),
+            path('M58 26 L58 162 L202 162 L202 26', { 'stroke-width': 4 }), t > 0 && [arrow(84, 148, 84, 62, '#fff'), arrow(176, 62, 176, 148, '#fff'), arrow(100, 52, 160, 52, '#fff')], text(84, 206, '🔥', { 'font-size': 34 }));
+    }
+
+    const SchoolFigures = {
+        svg, text, line, rect, circle, path, poly, arrow, emoji, dots, plates, numberLine, fractionBars, strips, hissan, hissanDivision, tape, soroban,
+        clock, scale, balance, round, ballsInBox, triangles, angle, gridRect, lShape, quads, linePairs, box, squares, coordinates, bars, lineGraph, table,
+        shadow, moon, circuit, magnets, syringe, insect, plant, lens, rubberCar, arm, sky, orion, starPath, boiling, heating,
+    };
+    if (typeof window !== 'undefined') window.SchoolFigures = SchoolFigures;
+    if (isNode) module.exports = SchoolFigures;
+})();
