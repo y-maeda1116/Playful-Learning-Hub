@@ -2,25 +2,93 @@
  * せいぶつクイズ（生物クイズ）
  * Biology Quiz for ages 5-6
  *
- * 動物・植物の絵文字を見て、名前を当てるクイズ。
+ * レベル 1「なまえ」: 動物・植物の絵文字を見て、名前を当てる
+ * レベル 2「くらし」: 食べ物や住む場所など、生き物の暮らしを考える
+ * レベル 3「ふしぎ」: 体のしくみなど、生き物のふしぎを知る
+ * レベル 2・3 は答えのあとに理由を見せ、「つぎへ」を押すまで待つ。
  * 正解時は鳴き声(オノマトペ)表示とアニメーション、合成音でフィードバック。
  * 音声アセットは不要（AudioManager の合成音フォールバック）。
  */
+
+/** 1 問目の候補。cry は鳴き声（ないものは null） */
+const BIOLOGY_CREATURES = [
+    { name: 'いぬ', emoji: '🐶', cry: 'ワンワン！' },
+    { name: 'ねこ', emoji: '🐱', cry: 'ニャー！' },
+    { name: 'ぞう', emoji: '🐘', cry: 'パオーン！' },
+    { name: 'うさぎ', emoji: '🐰', cry: null },
+    { name: 'ひまわり', emoji: '🌻', cry: null },
+    { name: 'さくら', emoji: '🌸', cry: null },
+    { name: 'ライオン', emoji: '🦁', cry: 'ガオー！' },
+    { name: 'きりん', emoji: '🦒', cry: null },
+    { name: 'パンダ', emoji: '🐼', cry: null },
+    { name: 'コアラ', emoji: '🐨', cry: null },
+    { name: 'しまうま', emoji: '🦓', cry: null },
+    { name: 'ゴリラ', emoji: '🦍', cry: 'ウホウホ！' },
+    { name: 'らくだ', emoji: '🐫', cry: null },
+    { name: 'カンガルー', emoji: '🦘', cry: null },
+    { name: 'はりねずみ', emoji: '🦔', cry: null },
+    { name: 'ペンギン', emoji: '🐧', cry: null },
+    { name: 'ふくろう', emoji: '🦉', cry: 'ホーホー！' },
+    { name: 'フラミンゴ', emoji: '🦩', cry: null },
+    { name: 'くじゃく', emoji: '🦚', cry: null },
+    { name: 'わに', emoji: '🐊', cry: null },
+    { name: 'かめ', emoji: '🐢', cry: null },
+    { name: 'かえる', emoji: '🐸', cry: 'ケロケロ！' },
+    { name: 'へび', emoji: '🐍', cry: null },
+    { name: 'たこ', emoji: '🐙', cry: null },
+    { name: 'いるか', emoji: '🐬', cry: null },
+    { name: 'さめ', emoji: '🦈', cry: null },
+    { name: 'かに', emoji: '🦀', cry: null },
+    { name: 'ちょう', emoji: '🦋', cry: null },
+    { name: 'はち', emoji: '🐝', cry: 'ブンブン！' },
+    { name: 'てんとうむし', emoji: '🐞', cry: null },
+    { name: 'かたつむり', emoji: '🐌', cry: null },
+    { name: 'チューリップ', emoji: '🌷', cry: null },
+    { name: 'きのこ', emoji: '🍄', cry: null },
+    { name: 'サボテン', emoji: '🌵', cry: null },
+];
+
+/** レベル 2・3 の問題。answer が正解、wrongs がまちがいの選択肢 */
+const BIOLOGY_QUESTIONS = {
+    2: [
+        { emoji: '🐼', question: 'パンダが よく たべるのは？', answer: 'たけ', wrongs: ['さかな', 'チーズ', 'はちみつ'], why: 'ささや たけを、なんじかんも かけて たべるよ。' },
+        { emoji: '🐟', question: 'さかなは どこで いきを する？', answer: 'えら', wrongs: ['しっぽ', 'うろこ', 'ひれ'], why: 'みずに とけている さんそを、えらで とりこむよ。' },
+        { emoji: '🐧', question: 'ペンギンが とくいなのは？', answer: 'およぐこと', wrongs: ['そらを とぶこと', 'きに のぼること', 'はやく はしること'], why: 'つばさを ひれのように つかって、すいすい およぐよ。' },
+        { emoji: '🦉', question: 'おおくの ふくろうが えものを さがすのは いつ？', answer: 'よる', wrongs: ['あさごはんの とき', 'おひるの まんなか', 'おやつの じかん'], why: 'よるの くらい なかでも、おとを よく きいて えものを みつけるよ。' },
+        { emoji: '🐝', question: 'みつばちが はなから あつめるのは？', answer: 'みつと かふん', wrongs: ['はっぱ', 'つち', 'こいし'], why: 'みつは すに もちかえって、はちみつに するよ。' },
+        { emoji: '🐸', question: 'かえるの こどもは？', answer: 'おたまじゃくし', wrongs: ['ひよこ', 'いもむし', 'めだか'], why: 'おたまじゃくしに あしが はえて、かえるに なるよ。' },
+        { emoji: '🦋', question: 'ちょうの こどもは？', answer: 'いもむし', wrongs: ['おたまじゃくし', 'ひよこ', 'めだか'], why: 'たまご、いもむし、さなぎの じゅんに そだって、ちょうに なるよ。' },
+        { emoji: '🐫', question: 'らくだの こぶの なかに あるのは？', answer: 'しぼう', wrongs: ['みず', 'すな', 'くうき'], why: 'たべものが すくない ときの、えいように なるよ。' },
+        { emoji: '🐨', question: 'コアラが おもに たべるのは？', answer: 'ユーカリの はっぱ', wrongs: ['バナナ', 'さかな', 'どんぐり'], why: 'ユーカリの はっぱを たべて、ながい じかん ねむるよ。' },
+        { emoji: '🌱', question: 'たねが めを だすのに いるのは？', answer: 'みず', wrongs: ['さとう', 'しお', 'せっけん'], why: 'みずと くうきと、ちょうど いい あたたかさが いるよ。' },
+        { emoji: '🐢', question: 'うみがめが たまごを うむのは どこ？', answer: 'すなはま', wrongs: ['うみの なか', 'きの うえ', 'かわの そこ'], why: 'すなに あなを ほって、たまごを うむよ。' },
+        { emoji: '🐿️', question: 'りすは あきに ひろった きのみを どうする？', answer: 'かくして とっておく', wrongs: ['いろを ぬる', 'みんな すてる', 'かわに ながす'], why: 'たべものが すくない ふゆに そなえるんだよ。' },
+    ],
+    3: [
+        { emoji: '🐙', question: 'たこの しんぞうは いくつ？', answer: '3つ', wrongs: ['1つ', '2つ', '10こ'], why: '3つの しんぞうで、からだと えらに ちを おくるよ。' },
+        { emoji: '🐋', question: 'くじらは なんの なかま？', answer: 'ほにゅうるい', wrongs: ['さかな', 'とり', 'むし'], why: 'にんげんと おなじで、あかちゃんは おちちを のんで そだつよ。' },
+        { emoji: '🕷️', question: 'くもの あしは なんぼん？', answer: '8ほん', wrongs: ['4ほん', '6ぽん', '10ぽん'], why: 'こんちゅうの あしは 6ぽん。くもは こんちゅうじゃ ないんだよ。' },
+        { emoji: '🐜', question: 'ありの あしは なんぼん？', answer: '6ぽん', wrongs: ['4ほん', '8ほん', '10ぽん'], why: 'こんちゅうの あしは、みんな 6ぽんだよ。' },
+        { emoji: '🦇', question: 'おおくの こうもりが くらくても とべるのは なぜ？', answer: 'おとの はねかえりを きくから', wrongs: ['ライトを もっているから', 'ほしを かぞえるから', 'めを つぶるのが すきだから'], why: 'じぶんで だした おとの はねかえりで、ものの ばしょが わかるよ。' },
+        { emoji: '🏃', question: 'りくで いちばん はやく はしる どうぶつは？', answer: 'チーター', wrongs: ['ぞう', 'かめ', 'パンダ'], why: 'みじかい きょりなら、くるまくらい はやく はしれるよ。' },
+        { emoji: '🌊', question: 'せかいで いちばん おおきい どうぶつは？', answer: 'シロナガスクジラ', wrongs: ['アフリカぞう', 'きりん', 'ひぐま'], why: 'ながさは 25メートルくらい。プールの はしから はしまで あるよ。' },
+        { emoji: '🦎', question: 'とかげが しっぽを きるのは なぜ？', answer: 'てきから にげるため', wrongs: ['あそぶため', 'おなかが すいたから', 'ねむたいから'], why: 'てきが うごく しっぽを みている あいだに にげるよ。' },
+        { emoji: '🌳', question: 'きの ねんりんを かぞえると わかるのは？', answer: 'きの とし', wrongs: ['きの なまえ', 'あしたの てんき', 'はっぱの かず'], why: 'きは ふとくなりながら、1ねんに ひとつずつ わを ふやすよ。' },
+        { emoji: '🦈', question: 'さめの はは ぬけると どうなる？', answer: 'なんども はえてくる', wrongs: ['もう はえない', 'いしに なる', 'はなに なる'], why: 'うしろに ならんだ はが、つぎつぎ まえに でてくるよ。' },
+        { emoji: '🦩', question: 'フラミンゴが ピンクいろなのは なぜ？', answer: 'たべものの いろの もと', wrongs: ['おひさまの ひかり', 'えのぐ', 'はずかしいから'], why: 'たべものに はいっている いろの もとで、はねが ピンクに なるよ。' },
+        { emoji: '🥔', question: 'じゃがいもは どの ぶぶんを たべている？', answer: 'くき', wrongs: ['はな', 'はっぱ', 'たね'], why: 'つちの なかの くきに、えいようが たまって ふくらんだんだよ。' },
+    ],
+};
+
+const BIOLOGY_LEVELS = ['なまえ', 'くらし', 'ふしぎ'];
 
 function initBiologyQuiz() {
     const gameContainer = document.getElementById('biology-quiz');
     if (!gameContainer) return;
 
-    const creatures = [
-        { name: 'いぬ', emoji: '🐶', cry: 'ワンワン！' },
-        { name: 'ねこ', emoji: '🐱', cry: 'ニャー！' },
-        { name: 'ぞう', emoji: '🐘', cry: 'パオーン！' },
-        { name: 'うさぎ', emoji: '🐰', cry: 'ピョンピョン！' },
-        { name: 'ひまわり', emoji: '🌻', cry: null },
-        { name: 'さくら', emoji: '🌸', cry: null },
-    ];
-
-    let currentCreature = null;
+    let level = 1;
+    let current = null;
+    let nextTimer = null;
     let score = 0;
     let waitingForAnswer = false;
 
@@ -38,6 +106,12 @@ function initBiologyQuiz() {
         if (audioManager && audioManager.audioContext &&
             audioManager.audioContext.state === 'suspended') {
             audioManager.audioContext.resume();
+        }
+    }
+
+    function speak(text) {
+        if (typeof window !== 'undefined' && typeof window.speakJapanese === 'function') {
+            window.speakJapanese(text);
         }
     }
 
@@ -70,11 +144,39 @@ function initBiologyQuiz() {
         header.appendChild(scoreEl);
         gameContainer.appendChild(header);
 
+        const levels = document.createElement('div');
+        levels.className = 'level-selector';
+        levels.setAttribute('role', 'group');
+        levels.setAttribute('aria-label', 'むずかしさ');
+        BIOLOGY_LEVELS.forEach((label, index) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'level-btn';
+            btn.dataset.level = String(index + 1);
+            btn.textContent = `${'⭐'.repeat(index + 1)} ${label}`;
+            btn.addEventListener('click', () => {
+                level = index + 1;
+                startRound();
+            });
+            levels.appendChild(btn);
+        });
+        gameContainer.appendChild(levels);
+
         const questionEl = document.createElement('p');
         questionEl.className = 'biology-question';
         questionEl.id = 'biology-question';
-        questionEl.textContent = 'これは なーんだ？';
         gameContainer.appendChild(questionEl);
+
+        const speakBtn = document.createElement('button');
+        speakBtn.type = 'button';
+        speakBtn.className = 'speak-btn';
+        speakBtn.id = 'biology-speak-btn';
+        speakBtn.textContent = '🔊 もんだいを きく';
+        speakBtn.addEventListener('click', () => {
+            const labels = Array.from(gameContainer.querySelectorAll('.biology-choice-btn'), b => b.textContent);
+            speak(`${current.question} ${labels.join('、')}`);
+        });
+        gameContainer.appendChild(speakBtn);
 
         const creatureEl = document.createElement('div');
         creatureEl.className = 'biology-creature';
@@ -90,10 +192,47 @@ function initBiologyQuiz() {
         feedbackEl.className = 'biology-feedback';
         feedbackEl.id = 'biology-feedback';
         gameContainer.appendChild(feedbackEl);
+
+        const nextBtn = document.createElement('button');
+        nextBtn.type = 'button';
+        nextBtn.className = 'speak-btn';
+        nextBtn.id = 'biology-next-btn';
+        nextBtn.textContent = 'つぎへ ▶';
+        nextBtn.hidden = true;
+        nextBtn.addEventListener('click', () => startRound());
+        gameContainer.appendChild(nextBtn);
+    }
+
+    /** 直前と同じ問題を避けて選ぶ */
+    function pickNext(pool) {
+        const candidates = pool.filter(item => !current || item.emoji !== current.emoji);
+        return candidates[Math.floor(Math.random() * candidates.length)];
+    }
+
+    function makeQuestion() {
+        if (level > 1) return pickNext(BIOLOGY_QUESTIONS[level]);
+
+        const creature = pickNext(BIOLOGY_CREATURES);
+        const others = BIOLOGY_CREATURES.filter(c => c.name !== creature.name);
+        return {
+            emoji: creature.emoji,
+            question: 'これは なーんだ？',
+            answer: creature.name,
+            wrongs: shuffle(others).slice(0, 3).map(c => c.name),
+            cry: creature.cry,
+        };
     }
 
     function startRound() {
+        clearTimeout(nextTimer);
         waitingForAnswer = true;
+        current = makeQuestion();
+
+        gameContainer.querySelectorAll('.level-btn').forEach(btn => {
+            btn.setAttribute('aria-pressed', String(btn.dataset.level === String(level)));
+        });
+        document.getElementById('biology-question').textContent = current.question;
+        document.getElementById('biology-next-btn').hidden = true;
 
         const feedbackEl = document.getElementById('biology-feedback');
         feedbackEl.textContent = '';
@@ -101,61 +240,59 @@ function initBiologyQuiz() {
 
         const creatureEl = document.getElementById('biology-creature');
         creatureEl.classList.remove('celebrate');
+        creatureEl.textContent = current.emoji;
 
         const choicesArea = document.getElementById('biology-choices');
         choicesArea.textContent = '';
 
-        currentCreature = creatures[Math.floor(Math.random() * creatures.length)];
-
-        creatureEl.textContent = currentCreature.emoji;
-
         // 選択肢: 正解 + ダミー3つ（シャッフル）
-        const wrongs = shuffle(creatures.filter(c => c.name !== currentCreature.name)).slice(0, 3);
-        const choices = shuffle([currentCreature, ...wrongs]);
-
-        choices.forEach(creature => {
+        shuffle([current.answer, ...current.wrongs]).forEach(label => {
             const btn = document.createElement('button');
             btn.className = 'biology-choice-btn';
-            btn.textContent = creature.name;
-            btn.dataset.name = creature.name;
-            btn.addEventListener('click', () => checkAnswer(creature.name, btn));
+            btn.textContent = label;
+            btn.dataset.name = label;
+            btn.addEventListener('click', () => checkAnswer(label, btn));
             choicesArea.appendChild(btn);
         });
     }
 
-    function checkAnswer(selectedName, buttonElement) {
+    function checkAnswer(selected, buttonElement) {
         if (!waitingForAnswer) return;
         waitingForAnswer = false;
 
         resumeAudio();
 
         const feedbackEl = document.getElementById('biology-feedback');
-        const creatureEl = document.getElementById('biology-creature');
-        const isCorrect = selectedName === currentCreature.name;
+        const isCorrect = selected === current.answer;
+        const detail = current.why || current.cry || '';
 
         if (isCorrect) {
             score++;
             buttonElement.classList.add('correct');
-            creatureEl.classList.add('celebrate');
-            const cryText = currentCreature.cry ? ` ${currentCreature.cry}` : '';
-            feedbackEl.textContent = `せいかい！「${currentCreature.name}」だね${cryText} 🎉`;
+            document.getElementById('biology-creature').classList.add('celebrate');
+            feedbackEl.textContent = `せいかい！「${current.answer}」だね。${detail} 🎉`;
             feedbackEl.className = 'biology-feedback correct';
-            if (audioManager) {
-                audioManager.playFeedbackSound('celebration');
-            }
         } else {
             buttonElement.classList.add('incorrect');
-            feedbackEl.textContent = 'ざんねん... もういっかい！';
+            gameContainer.querySelectorAll('.biology-choice-btn').forEach(btn => {
+                if (btn.dataset.name === current.answer) btn.classList.add('correct');
+            });
+            feedbackEl.textContent = `ざんねん... こたえは「${current.answer}」だよ。${detail}`;
             feedbackEl.className = 'biology-feedback incorrect';
-            if (audioManager) {
-                audioManager.playFeedbackSound('incorrect');
-            }
         }
+        if (audioManager) {
+            audioManager.playFeedbackSound(isCorrect ? 'celebration' : 'incorrect');
+        }
+        speak(`${isCorrect ? 'せいかい！' : 'こたえは、'}${current.answer}。${detail}`);
 
-        const scoreEl = document.getElementById('biology-score-display');
-        scoreEl.textContent = `スコア: ${score}`;
+        document.getElementById('biology-score-display').textContent = `スコア: ${score}`;
 
-        setTimeout(() => startRound(), 1800);
+        if (current.why) {
+            // 理由を読む時間がいるので、自分で進んでもらう
+            document.getElementById('biology-next-btn').hidden = false;
+        } else {
+            nextTimer = setTimeout(() => startRound(), isCorrect ? 1800 : 3000);
+        }
     }
 
     buildUI();
@@ -167,5 +304,5 @@ if (typeof window !== 'undefined') {
 }
 
 if (typeof module !== 'undefined') {
-    module.exports = { initBiologyQuiz };
+    module.exports = { initBiologyQuiz, BIOLOGY_CREATURES, BIOLOGY_QUESTIONS };
 }

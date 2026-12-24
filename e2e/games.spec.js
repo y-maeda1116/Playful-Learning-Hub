@@ -9,26 +9,20 @@ test('どうぶつのなきごえクイズ: まちがいと正解でメッセー
   const quiz = page.locator('#animal-sounds-quiz');
   const choices = quiz.locator('.animal-choice');
   const message = quiz.locator('#result-message');
-  await expect(choices).toHaveCount(4);
-
-  // 音のボタンは、いまは「ここに鳴き声が流れます」のお知らせを出す
-  page.once('dialog', (d) => d.accept());
+  // はじめは 2 択
+  await expect(choices).toHaveCount(2);
   await quiz.locator('#play-sound-button').click();
 
   // 正解は出題ごとにランダムなので、順に押して確かめる
-  let wrong = 0;
-  for (let i = 0; i < 4; i++) {
-    await choices.nth(i).click();
-    const text = await message.textContent();
-    if (text === 'せいかい！ 🎉') break;
-    expect(text).toBe('ちがうよ。もういっかい！');
-    wrong++;
+  await choices.nth(0).click();
+  if (!(await message.textContent())?.startsWith('せいかい！')) {
+    await expect(message).toContainText('もういっかい！');
+    await choices.nth(1).click();
   }
-  expect(wrong).toBeLessThan(4);
-  await expect(message).toHaveText('せいかい！ 🎉');
-  // 2 秒後に次の問題になり、メッセージが消える
-  await expect(message).toHaveText('', { timeout: 5000 });
-  await expect(choices).toHaveCount(4);
+  await expect(message).toContainText('せいかい！');
+  // 少しすると次の問題になり、メッセージが消える
+  await expect(message).toHaveText('', { timeout: 6000 });
+  await expect(choices).toHaveCount(2);
   expect(pageErrors).toEqual([]);
 });
 
@@ -170,5 +164,34 @@ test('九九バトル: 正解でモンスターの HP が減り、やっつけ�
   await page.clock.runFor(2000);
   await expect(message).toContainText('があらわれた！');
   await expect(hp).toHaveText('HP: 2 / 2');
+  expect(pageErrors).toEqual([]);
+});
+
+test('なかまさがし: 3 つのレベルのどれでも、正解すると次の問題に進む', async ({ page, pageErrors }) => {
+  await page.goto('/ages-3-4.html');
+  const game = page.locator('#classification-game');
+  for (const level of [1, 2, 3]) {
+    await game.locator(`.level-btn[data-level="${level}"]`).click();
+    await expect(game.locator('.item-choice')).toHaveCount(4);
+    await game.locator('.item-choice[data-correct="false"]').first().click();
+    await expect(game.locator('#game-result')).toContainText('もういちど');
+    await game.locator('.item-choice[data-correct="true"]').click();
+    await expect(game.locator('#game-result')).toContainText('せいかい！');
+  }
+  await expect(game.locator('#game-result')).toHaveText('', { timeout: 6000 });
+  expect(pageErrors).toEqual([]);
+});
+
+test('せいぶつクイズ: くらしの問題に答えると理由が出て、「つぎへ」で進む', async ({ page, pageErrors }) => {
+  await page.goto('/ages-5-6.html');
+  await page.locator('#biology-quiz-btn').click();
+  const game = page.locator('#biology-quiz');
+  await game.locator('.level-btn[data-level="2"]').click();
+  const before = await game.locator('#biology-question').textContent();
+  await game.locator('.biology-choice-btn').first().click();
+  await expect(game.locator('#biology-feedback')).toContainText('。');
+  await game.locator('#biology-next-btn').click();
+  await expect(game.locator('#biology-question')).not.toHaveText(before ?? '');
+  await expect(game.locator('#biology-next-btn')).toBeHidden();
   expect(pageErrors).toEqual([]);
 });

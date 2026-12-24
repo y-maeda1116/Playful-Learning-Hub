@@ -26,11 +26,9 @@ test('タップでゲームを切り替えて、どうぶつクイズとひら�
   await page.goto('/ages-1-2.html');
   const choices = page.locator('#animal-sounds-quiz .animal-choice');
   const message = page.locator('#result-message');
-  for (let i = 0; i < 4; i++) {
-    await choices.nth(i).tap();
-    if ((await message.textContent()) === 'せいかい！ 🎉') break;
-  }
-  await expect(message).toHaveText('せいかい！ 🎉');
+  await choices.nth(0).tap();
+  if (!(await message.textContent())?.startsWith('せいかい！')) await choices.nth(1).tap();
+  await expect(message).toContainText('せいかい！');
 
   await page.goto('/ages-3-4.html');
   await page.locator('#hiragana-game-btn').tap();

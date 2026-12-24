@@ -78,7 +78,51 @@ footer {
     margin: 1rem 0;
 }
 
+#cry-text {
+    font-size: 1.8rem;
+    font-weight: bold;
+    margin: 0.5rem 0;
+}
+
+/* なきごえクイズ・なかまさがし・せいぶつクイズ共通: レベル選択と読み上げボタン */
+.level-selector {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+}
+
+.level-btn,
+.speak-btn {
+    font: inherit;
+    font-weight: bold;
+    min-height: 48px;
+    padding: 0.5rem 1rem;
+    border: 2px solid #4682b4;
+    border-radius: 24px;
+    background: #fff;
+    color: #2c5475;
+    cursor: pointer;
+}
+
+.level-btn[aria-pressed="true"] {
+    background: #2c5475;
+    color: #fff;
+}
+
+.speak-btn {
+    display: block;
+    margin: 0.5rem auto;
+}
+
+.speak-btn[hidden] {
+    display: none;
+}
+
 .animal-choice {
+    border: none;
+    background: none;
     font-size: 4rem;
     cursor: pointer;
     padding: 1rem;
@@ -130,6 +174,8 @@ footer {
 }
 
 .item-choice {
+    border: none;
+    background: none;
     font-size: 4rem;
     cursor: pointer;
     padding: 1rem;

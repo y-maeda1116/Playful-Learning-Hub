@@ -3,7 +3,7 @@
  * Tests for BiologyQuiz
  */
 
-const { initBiologyQuiz } = require('./biology-quiz.js');
+const { initBiologyQuiz, BIOLOGY_CREATURES, BIOLOGY_QUESTIONS } = require('./biology-quiz.js');
 
 describe('initBiologyQuiz', () => {
     let container;
@@ -166,5 +166,53 @@ describe('initBiologyQuiz', () => {
 
         expect(() => initBiologyQuiz()).not.toThrow();
         expect(container.querySelector('.biology-creature')).not.toBeNull();
+    });
+
+    test('名前・絵文字は重複せず、選択肢も重複しない', () => {
+        for (const key of ['name', 'emoji']) {
+            expect(new Set(BIOLOGY_CREATURES.map(c => c[key])).size).toBe(BIOLOGY_CREATURES.length);
+        }
+        for (const level of [2, 3]) {
+            for (const q of BIOLOGY_QUESTIONS[level]) {
+                expect(new Set([q.answer, ...q.wrongs]).size, q.question).toBe(4);
+                expect(q.why, q.question).toBeTruthy();
+            }
+        }
+    });
+
+    test.each([2, 3])('レベル %i: 答えると理由が出て、「つぎへ」で進む', (level) => {
+        vi.useFakeTimers();
+        initBiologyQuiz();
+        container.querySelector(`.level-btn[data-level="${level}"]`).click();
+
+        const text = container.querySelector('#biology-question').textContent;
+        const q = BIOLOGY_QUESTIONS[level].find(item => item.question === text);
+        expect(q).toBeDefined();
+        const next = container.querySelector('#biology-next-btn');
+        expect(next.hidden).toBe(true);
+
+        const buttons = Array.from(container.querySelectorAll('.biology-choice-btn'));
+        buttons.find(b => b.dataset.name !== q.answer).click();
+        expect(container.querySelector('#biology-feedback').textContent).toContain(q.why);
+        expect(buttons.find(b => b.dataset.name === q.answer).classList.contains('correct')).toBe(true);
+
+        // 読んでいる途中で勝手に進まない
+        vi.advanceTimersByTime(60000);
+        expect(container.querySelector('#biology-question').textContent).toBe(text);
+        next.click();
+        expect(container.querySelector('#biology-question').textContent).not.toBe(text);
+        expect(next.hidden).toBe(true);
+        vi.useRealTimers();
+    });
+
+    test('答えた直後にレベルを変えても、問題が途中で入れ替わらない', () => {
+        vi.useFakeTimers();
+        initBiologyQuiz();
+        container.querySelector('.biology-choice-btn').click();
+        container.querySelector('.level-btn[data-level="2"]').click();
+        const text = container.querySelector('#biology-question').textContent;
+        vi.advanceTimersByTime(10000);
+        expect(container.querySelector('#biology-question').textContent).toBe(text);
+        vi.useRealTimers();
     });
 });
