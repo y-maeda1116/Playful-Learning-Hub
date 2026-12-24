@@ -27,7 +27,7 @@
     /** 公開しているコース。ファイルは school/courses/<id>.js */
     const COURSES = [
         ...[3, 4, 5, 6].flatMap(grade => ['math', 'science', 'japanese', 'social', 'english'].map(subject => `${subject}-${grade}`)),
-        'math-7', 'math-8', 'math-9', 'science-7', 'japanese-7', 'social-7',
+        'math-7', 'math-8', 'math-9', 'science-7', 'japanese-7', 'social-7', 'english-7',
     ];
 
     // ---- 乱数 ----
