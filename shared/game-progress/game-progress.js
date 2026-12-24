@@ -26,6 +26,8 @@
         'classification-game': 'なかまさがし',
         'biology-quiz': 'せいぶつクイズ',
         'hiragana-learning': 'ひらがな・カタカナ',
+        'color-shape-game': 'いろ・かたち',
+        'pattern-game': 'つぎは なに？',
     };
 
     const isCount = (value) => Number.isInteger(value) && value >= 0;
