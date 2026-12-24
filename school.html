@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>がっこうコース | わくわく学びランド</title>
+    <meta name="description" content="学年と教科をえらんで、かいせつ・れんしゅう・バトルで楽しく学べるコースです。">
+    <link rel="icon" href="favicon.ico" sizes="any">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/school.css">
+</head>
+<body>
+    <header>
+        <h1>がっこうコース</h1>
+        <p>学年と教科で 楽しく学ぼう</p>
+    </header>
+
+    <main>
+        <div id="school"></div>
+        <noscript>このページを使うには、JavaScriptをオンにしてください。</noscript>
+        <a href="index.html" class="back-link">トップにもどる</a>
+    </main>
+
+    <footer>
+        <p>&copy; 2024 わくわく学びランド</p>
+    </footer>
+
+    <script src="shared/speech/speech.js"></script>
+    <script src="school/kanji-grades.js"></script>
+    <script src="school/furigana.js"></script>
+    <script src="school/kit.js"></script>
+    <script src="school/figures.js"></script>
+    <!-- コースの内容（school/courses/*.js）は、えらんだときに school.js が読み込む -->
+    <script src="school/school.js"></script>
+</body>
+</html>

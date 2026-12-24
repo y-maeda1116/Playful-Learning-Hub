@@ -1,0 +1,325 @@
+const Kit = require('./kit.js');
+const Figures = require('./figures.js');
+const { KANJI_BY_GRADE, kanjiGrade } = require('./kanji-grades.js');
+const { initSchool, STORAGE_KEY } = require('./school.js');
+
+const courses = [
+    require('./courses/math-3.js'), require('./courses/science-3.js'),
+    require('./courses/math-4.js'), require('./courses/science-4.js'),
+];
+const units = courses.flatMap(course => course.units.map(unit => ({ name: `${course.id}/${unit.id}`, course, unit })));
+const HAN = /\p{Script=Han}/u;
+
+/** 問題を作る関数からは、いろいろな数の問題を集める */
+const samples = (source, count = 60) => Array.from({ length: typeof source === 'function' ? count : 1 }, () => Kit.makeQuestion(source));
+const lessonQuestions = unit => unit.lesson.filter(slide => slide.ask).map(slide => slide.ask);
+const questionTexts = q => [q.text, q.why, q.answer, ...(q.wrongs || []), ...(q.items || []), ...(q.fields || []).flatMap(f => [f.before, f.after])]
+    .filter(value => typeof value === 'string' && value !== '');
+
+/** スライダーの値を、はし・まん中・はじめの組で試す */
+const labValues = lab => [s => s.min, s => s.max, s => s.value, s => s.min + Math.floor((s.max - s.min) / (s.step || 1) / 2) * (s.step || 1)].map(f => lab.sliders.map(f));
+
+function checkQuestion(q, name) {
+    expect(q.text, name).toBeTruthy();
+    expect(q.why, `${name}: ${q.text}`).toBeTruthy();
+    if (q.type === 'choice') {
+        expect(q.wrongs.length, q.text).toBeGreaterThan(0);
+        expect(new Set([q.answer, ...q.wrongs]).size, `選択肢が重ならない: ${q.text} ${q.answer} ${q.wrongs}`).toBe(q.wrongs.length + 1);
+    } else if (q.type === 'order') {
+        expect(q.items.length, q.text).toBeGreaterThan(2);
+        expect(new Set(q.items).size, `${q.text} ${q.items}`).toBe(q.items.length);
+    } else {
+        q.fields.forEach(field => {
+            // 画面のキーで打てる数（0 以上で、小数は第三位まで）
+            expect(String(field.answer), `${name}: ${q.text}`).toMatch(/^\d+$|^\d+\.\d{1,3}$/);
+        });
+    }
+    if (q.fig) expect(q.fig(Figures), q.text).toBeInstanceOf(Element);
+    expect(questionTexts(q).join(' '), name).not.toMatch(/undefined|NaN|null|Infinity/);
+}
+
+describe('学年別漢字配当表', () => {
+    test('学年ごとの字数が、学習指導要領と同じ', () => {
+        expect(KANJI_BY_GRADE.slice(1).map(chars => [...chars].length)).toEqual([80, 160, 200, 202, 193, 191]);
+        expect(new Set(KANJI_BY_GRADE.join('')).size).toBe(1026);
+        expect([kanjiGrade('一'), kanjiGrade('岡'), kanjiGrade('胃'), kanjiGrade('鬱')]).toEqual([1, 4, 6, 7]);
+    });
+});
+
+describe('コースの内容', () => {
+    test('公開しているコースが、ぜんぶテストの対象になっている', () => {
+        expect(courses.map(c => c.id)).toEqual(Kit.COURSES);
+    });
+
+    test.each(courses.map(c => [c.id, c]))('%s: ユニットの名前が重ならず、必要なものがそろっている', (id, course) => {
+        expect(course.id).toBe(id);
+        expect(new Set(course.units.map(u => u.id)).size).toBe(course.units.length);
+        course.units.forEach(unit => {
+            expect(unit.lesson.length, unit.id).toBeGreaterThanOrEqual(3);
+            expect(unit.questions.length, unit.id).toBeGreaterThanOrEqual(6);
+            expect(unit.foe, unit.id).toMatch(/^\S+ \S+/);
+            expect(unit.title && unit.emoji && unit.goal, unit.id).toBeTruthy();
+        });
+    });
+
+    test.each(units.map(u => [u.name, u]))('%s: どの問題も答えられる形になっている', (name, { unit }) => {
+        lessonQuestions(unit).forEach(q => checkQuestion(q, name));
+        unit.questions.forEach(source => samples(source).forEach(q => checkQuestion(q, name)));
+    });
+
+    test.each(units.map(u => [u.name, u]))('%s: かいせつの図と実けんが動く', (name, { unit }) => {
+        unit.lesson.forEach(slide => {
+            if (slide.fig) expect(slide.fig(Figures)).toBeInstanceOf(Element);
+            if (slide.lab) {
+                labValues(slide.lab).forEach(values => {
+                    const result = slide.lab.draw(Figures, ...values);
+                    expect(result.fig).toBeInstanceOf(Element);
+                    expect(result.fig.outerHTML + result.text).not.toMatch(/undefined|NaN/);
+                    expect(result.text).toBeTruthy();
+                });
+            }
+            expect(slide.text || slide.ask).toBeTruthy();
+        });
+    });
+
+    test('漢字には、すべて読みがある', () => {
+        const unknown = new Set();
+        const check = value => Kit.parse(String(value)).filter(t => t.unknown).forEach(t => unknown.add(`${t.text}: ${value}`));
+        const checkCells = figure => figure.querySelectorAll && figure.tagName === 'TABLE' && figure.querySelectorAll('td, th').forEach(c => HAN.test(c.textContent) && !c.querySelector('ruby') && check(c.textContent));
+        const checkAll = q => {
+            questionTexts(q).forEach(check);
+            if (q.fig) checkCells(q.fig(Figures));
+        };
+        units.forEach(({ unit }) => {
+            [unit.title, unit.goal, unit.foe].forEach(check);
+            lessonQuestions(unit).forEach(checkAll);
+            unit.questions.forEach(source => samples(source, 20).forEach(checkAll));
+            unit.lesson.forEach(slide => {
+                if (slide.text) check(slide.text);
+                if (slide.fig) checkCells(slide.fig(Figures));
+                if (slide.test) [slide.test.yes, slide.test.no, ...slide.test.items.flatMap(([, label, , note]) => [label, note || ''])].forEach(check);
+                if (slide.lab) {
+                    slide.lab.sliders.forEach(s => [s.label, s.unit || ''].forEach(check));
+                    labValues(slide.lab).forEach(values => {
+                        check(slide.lab.draw(Figures, ...values).text);
+                        slide.lab.sliders.forEach((s, i) => s.show && check(s.show(values[i])));
+                    });
+                }
+            });
+        });
+        expect([...unknown]).toEqual([]);
+    });
+});
+
+describe('算数の答えを、問題文から計算しなおす', () => {
+    const math = units.filter(u => u.course.id.startsWith('math-'));
+    /** 「12×3+4」のような式だけを計算する */
+    const calculate = expression => {
+        const code = expression.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-');
+        expect(code).toMatch(/^[\d\s.+\-*/()]+$/);
+        return Kit.round(Function(`return (${code})`)());
+    };
+    const all = math.flatMap(({ unit, name }) => [...lessonQuestions(unit), ...unit.questions.flatMap(source => samples(source, 200))].map(q => ({ q, name })));
+    /** □ のまわりの式を取り出す */
+    const equation = text => text.split('\n').map(line => line.replace(/（.*?）/g, '').trim()).find(line => /^[\d.+−×÷()□\s=]+$/.test(line) && line.includes('=') && line.split('□').length === 2);
+
+    test('「式 = □」と「□ をふくむ式」は、答えを入れると正しい', () => {
+        const found = all.filter(({ q }) => q.type === 'number' && q.fields.length === 1 && equation(q.text));
+        expect(found.length).toBeGreaterThan(3000);
+        found.forEach(({ q, name }) => {
+            const [left, right] = equation(q.text).replace('□', String(q.fields[0].answer)).split('=');
+            expect(calculate(left), `${name}: ${q.text} → ${q.fields[0].answer}`).toBeCloseTo(calculate(right), 6);
+        });
+    });
+
+    test('あまりのあるわり算は、わる数×商＋あまり がわられる数になり、あまりがわる数より小さい', () => {
+        const found = all.filter(({ q }) => q.type === 'number' && /^\d+÷\d+$/.test(q.text));
+        expect(found.length).toBeGreaterThan(500);
+        found.forEach(({ q }) => {
+            const [a, b] = q.text.split('÷').map(Number);
+            const [quotient, rest] = q.fields.map(f => f.answer);
+            expect(b * quotient + rest, q.text).toBe(a);
+            expect(rest, q.text).toBeLessThan(b);
+        });
+    });
+
+    test('分数のたし算・ひき算は、選んだ答えだけが正しい', () => {
+        const value = text => {
+            const [whole, fraction = ''] = text.split(/と?\[/);
+            const [top, bottom] = fraction.replace(']', '').split('/').map(Number);
+            return Number(whole) + (fraction ? top / bottom : 0);
+        };
+        const found = all.filter(({ q }) => q.type === 'choice' && /^[\d[\]/]+[+−][\d[\]/]+ の答えは？$/.test(q.text));
+        expect(found.length).toBeGreaterThan(500);
+        found.forEach(({ q }) => {
+            const [, a, sign, b] = q.text.match(/^([\d[\]/]+)([+−])([\d[\]/]+) /);
+            const expected = value(a) + (sign === '+' ? 1 : -1) * value(b);
+            expect(value(q.answer), q.text).toBeCloseTo(expected, 9);
+            q.wrongs.forEach(wrong => expect(Math.abs(value(wrong) - expected), `${q.text} ${wrong}`).toBeGreaterThan(1e-9));
+        });
+    });
+
+    test('ならべかえの数は、ほんとうに小さい順になっている', () => {
+        const value = item => {
+            const fraction = item.match(/^\[(\d+)\/(\d+)\]$/);
+            return fraction ? fraction[1] / fraction[2] : Number(item);
+        };
+        const found = all.filter(({ q }) => q.type === 'order' && /^小さい じゅん/.test(q.text) && q.items.every(i => !Number.isNaN(value(i))));
+        expect(found.length).toBeGreaterThan(300);
+        found.forEach(({ q }) => q.items.slice(1).forEach((item, i) => expect(value(item), q.items.join(' ')).toBeGreaterThan(value(q.items[i]))));
+    });
+});
+
+describe('ふりがな', () => {
+    const readings = text => Kit.splitReadings(text).filter(p => p.ruby).map(p => p.ruby);
+
+    test.each([
+        ['3分', ['ぷん']], ['5分', ['ふん']], ['3分の1', ['ぶん']], ['半分', ['はんぶん']], ['6本と3本と2本', ['ぽん', 'ぼん', 'ほん']],
+        ['1人と3人', ['ひとり', 'にん']], ['読み方と東の方', ['よ', 'かた', 'ひがし', 'ほう']], ['大きい', ['おお']], ['わる数と大きな数', ['すう', 'おお', 'かず']],
+        ['10日と3日', ['とおか', 'みっか']],
+    ])('%s の読み', (text, expected) => {
+        expect(readings(text)).toEqual(expected);
+    });
+
+    test('習っていない漢字だけに付ける。全部に付けることもできる', () => {
+        const ruby = options => {
+            Kit.setReader(options);
+            return [...Kit.fill(document.createElement('p'), '花の根').querySelectorAll('rt')].map(rt => rt.textContent);
+        };
+        expect(ruby({ grade: 3, all: false })).toEqual(['ね']);
+        expect(ruby({ grade: 4, all: false })).toEqual([]);
+        expect(ruby({ grade: 4, all: true })).toEqual(['はな', 'ね']);
+        Kit.setReader({ grade: 7, all: false });
+    });
+
+    test('分数・太字・改行・自分で決めたふりがなを表示し、HTML は文字のまま出す', () => {
+        const p = Kit.fill(document.createElement('p'), '**[1/2]**\n{海月|くらげ}<b>');
+        expect(p.querySelector('strong .frac-stack').getAttribute('aria-label')).toBe('2分の1');
+        expect(p.querySelector('br')).not.toBeNull();
+        expect(p.querySelector('b')).toBeNull();
+        expect(p.textContent).toContain('<b>');
+        expect(Kit.speechText('[1/2]×3 = □')).toBe('2ぶんの1かける3 は しかく');
+    });
+});
+
+describe('initSchool', () => {
+    let root;
+    let school;
+    const click = (selector) => root.querySelector(selector).click();
+    const byText = (selector, text) => [...root.querySelectorAll(selector)].find(b => b.textContent.includes(text));
+    const open = async (hash) => {
+        window.location.hash = hash;
+        await school.route();
+    };
+    /** 出ている問題（1 問だけのユニットにして確かめる） */
+    const answer = value => root.querySelector(`.school-choice[data-value="${value}"]`).click();
+    const single = { type: 'choice', text: '問い', answer: 'まる', wrongs: ['ばつ', 'さんかく'], why: 'りゆう' };
+    const unit = { id: 'u', emoji: '🐱', title: 'ユニット', goal: 'めあて', foe: '🐱 ねこ', lesson: [{ text: 'はじめ' }, { ask: single }], questions: [single] };
+
+    beforeEach(async () => {
+        localStorage.clear();
+        window.location.hash = '';
+        courses.forEach(Kit.register);
+        Kit.register({ id: 'math-3', boss: '👑 ボス', units: [unit, { ...unit, id: 'v', title: 'つぎ' }] });
+        document.body.innerHTML = '<div id="school"></div>';
+        root = document.getElementById('school');
+        school = initSchool(root, { kit: Kit, figures: Figures });
+        await school.ready;
+    });
+    afterEach(() => {
+        school.destroy();
+        window.location.hash = '';
+    });
+
+    test('学年を選ぶと、その学年の教科が出る', () => {
+        root.querySelector('.level-btn[data-grade="4"]').click();
+        expect([...root.querySelectorAll('.school-card')].map(a => a.getAttribute('href'))).toEqual(['#math-4', '#science-4']);
+    });
+
+    test('知らない学年やユニットの URL でも、えらぶ画面になる', async () => {
+        await open('#math-99');
+        expect(root.querySelector('.school-card')).not.toBeNull();
+        await open('#math-3/nothing');
+        expect(root.querySelectorAll('.school-unit')).toHaveLength(3);
+    });
+
+    test('かいせつを最後まで読むと、れんしゅうになる', async () => {
+        await open('#math-3/u');
+        click('.school-next');
+        expect(root.querySelector('.school-next').hidden).toBe(true);
+        answer('まる');
+        click('.school-next');
+        expect(root.querySelector('.school-count').textContent).toContain('れんしゅう 1 / 5');
+    });
+
+    test('れんしゅうは、1 回まちがえても考えなおせて、2 回目で答えと理由が出る', async () => {
+        await open('#math-3/u');
+        byText('.school-step', 'れんしゅう').click();
+        answer('ばつ');
+        expect(root.querySelector('.school-feedback').textContent).toContain('もう1回');
+        expect(root.querySelector('.school-next').hidden).toBe(true);
+        answer('さんかく');
+        expect(root.querySelector('.school-feedback').textContent).toContain('こたえは まる');
+        expect(root.querySelector('.school-feedback').textContent).toContain('りゆう');
+        expect(root.querySelector('.school-next').hidden).toBe(false);
+    });
+
+    test('バトルに勝つと星となかまが残り、つぎのユニットへ進める', async () => {
+        await open('#math-3/u');
+        byText('.school-step', 'バトル').click();
+        // 体力 8。3 れんぞくごとに 2 へるので、6 問で勝つ
+        for (let i = 0; i < 6; i++) {
+            answer('まる');
+            click('.school-next');
+        }
+        expect(root.querySelector('.win').textContent).toContain('ねこに 勝った！');
+        expect(JSON.parse(localStorage.getItem(STORAGE_KEY)).stars).toEqual({ 'math-3/u': 3 });
+        expect(byText('.school-main-btn', 'つぎ')).toBeTruthy();
+        await open('#math-3');
+        expect(root.querySelector('.school-unit').classList.contains('cleared')).toBe(true);
+        expect(root.querySelector('.school-friends').textContent).toContain('🐱');
+    });
+
+    test('3 回まちがえると負けて、見なおしが出る。星は付かない', async () => {
+        await open('#math-3/u');
+        byText('.school-step', 'バトル').click();
+        for (let i = 0; i < 3; i++) {
+            answer('ばつ');
+            click('.school-next');
+        }
+        expect(root.querySelector('.school-missed').textContent).toContain('りゆう');
+        expect(JSON.parse(localStorage.getItem(STORAGE_KEY)).stars).toEqual({});
+    });
+
+    test('数を入力する問題は、画面のキーでもキーボードでも答えられる', async () => {
+        const q = Kit.numbers('7÷2', [['', 3, ''], ['あまり', 1, '']], 'りゆう');
+        Kit.register({ id: 'math-3', boss: '👑 ボス', units: [{ ...unit, questions: [q] }] });
+        await open('#math-3/u');
+        byText('.school-step', 'れんしゅう').click();
+        const [first, second] = root.querySelectorAll('.school-input');
+        byText('.school-key', '3').click();
+        second.focus();
+        second.dispatchEvent(new KeyboardEvent('keydown', { key: '1', bubbles: true }));
+        expect([first.value, second.value]).toEqual(['3', '1']);
+        second.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+        expect(root.querySelector('.school-feedback').textContent).toContain('せいかい');
+    });
+
+    test('ならべる問題は、まちがえると選びなおせる', async () => {
+        Kit.register({ id: 'math-3', boss: '👑 ボス', units: [{ ...unit, questions: [Kit.order('ならべよう', ['1', '2', '3'], 'りゆう')] }] });
+        await open('#math-3/u');
+        byText('.school-step', 'れんしゅう').click();
+        ['3', '2', '1'].forEach(answer);
+        expect(root.querySelectorAll('.school-order-slots li')).toHaveLength(0);
+        ['1', '2', '3'].forEach(answer);
+        expect(root.querySelector('.school-feedback').textContent).toContain('せいかい');
+    });
+
+    test('保存データがこわれていても動く', async () => {
+        school.destroy();
+        localStorage.setItem(STORAGE_KEY, '{"stars":{"math-3/u":9},"grade":"x"');
+        school = initSchool(root, { kit: Kit, figures: Figures });
+        await school.ready;
+        expect(root.querySelector('.school-card')).not.toBeNull();
+    });
+});
