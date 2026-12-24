@@ -12,7 +12,7 @@ function speakJapanese(text, options = {}) {
     }
     try {
         const utterance = new window.SpeechSynthesisUtterance(text);
-        utterance.lang = 'ja-JP';
+        utterance.lang = options.lang || 'ja-JP';
         utterance.rate = options.rate || 0.9;
         utterance.pitch = options.pitch || 1.2;
         // 前の読み上げが残っていると重なって待たされるので止める

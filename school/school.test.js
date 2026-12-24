@@ -1,11 +1,13 @@
+const fs = require('fs');
+const path = require('path');
 const Kit = require('./kit.js');
 const Figures = require('./figures.js');
 const { KANJI_BY_GRADE, kanjiGrade } = require('./kanji-grades.js');
 const { initSchool, STORAGE_KEY } = require('./school.js');
 
 const courses = [
-    require('./courses/math-3.js'), require('./courses/science-3.js'),
-    require('./courses/math-4.js'), require('./courses/science-4.js'),
+    require('./courses/math-3.js'), require('./courses/science-3.js'), require('./courses/japanese-3.js'),
+    require('./courses/math-4.js'), require('./courses/science-4.js'), require('./courses/japanese-4.js'),
 ];
 const units = courses.flatMap(course => course.units.map(unit => ({ name: `${course.id}/${unit.id}`, course, unit })));
 const HAN = /\p{Script=Han}/u;
@@ -13,7 +15,7 @@ const HAN = /\p{Script=Han}/u;
 /** 問題を作る関数からは、いろいろな数の問題を集める */
 const samples = (source, count = 60) => Array.from({ length: typeof source === 'function' ? count : 1 }, () => Kit.makeQuestion(source));
 const lessonQuestions = unit => unit.lesson.filter(slide => slide.ask).map(slide => slide.ask);
-const questionTexts = q => [q.text, q.why, q.answer, ...(q.wrongs || []), ...(q.items || []), ...(q.fields || []).flatMap(f => [f.before, f.after])]
+const questionTexts = q => [q.text, q.passage, q.why, q.answer, ...(q.wrongs || []), ...(q.items || []), ...(q.fields || []).flatMap(f => [f.before, f.after])]
     .filter(value => typeof value === 'string' && value !== '');
 
 /** スライダーの値を、はし・まん中・はじめの組で試す */
@@ -47,8 +49,10 @@ describe('学年別漢字配当表', () => {
 });
 
 describe('コースの内容', () => {
-    test('公開しているコースが、ぜんぶテストの対象になっている', () => {
+    test('コースのファイルは、ぜんぶ公開する一覧に入っている', () => {
         expect(courses.map(c => c.id)).toEqual(Kit.COURSES);
+        const files = fs.readdirSync(path.join(__dirname, 'courses')).map(name => name.replace('.js', ''));
+        expect(files.sort()).toEqual([...Kit.COURSES].sort());
     });
 
     test.each(courses.map(c => [c.id, c]))('%s: ユニットの名前が重ならず、必要なものがそろっている', (id, course) => {
@@ -96,6 +100,7 @@ describe('コースの内容', () => {
             unit.questions.forEach(source => samples(source, 20).forEach(checkAll));
             unit.lesson.forEach(slide => {
                 if (slide.text) check(slide.text);
+                if (slide.passage) check(slide.passage);
                 if (slide.fig) checkCells(slide.fig(Figures));
                 if (slide.test) [slide.test.yes, slide.test.no, ...slide.test.items.flatMap(([, label, , note]) => [label, note || ''])].forEach(check);
                 if (slide.lab) {
@@ -170,6 +175,27 @@ describe('算数の答えを、問題文から計算しなおす', () => {
     });
 });
 
+describe('国語の漢字', () => {
+    test.each([3, 4])('%s 年で習う漢字を、ぜんぶ 1 回ずつ出す', grade => {
+        const words = courses.find(c => c.id === `japanese-${grade}`).units.flatMap(u => u.words || []);
+        expect(words.map(w => w.kanji).sort()).toEqual([...KANJI_BY_GRADE[grade]].sort());
+        words.forEach(w => {
+            expect(w.word, w.kanji).toContain(w.kanji);
+            expect(w.reading, w.word).toMatch(/^[ぁ-ん]+$/);
+        });
+    });
+
+    test('読みを答える問題では、ふりがなで答えを見せない', () => {
+        Kit.setReader({ grade: 1, all: true });
+        units.filter(u => u.unit.words).forEach(({ unit }) => unit.questions.forEach(source => samples(source, 20).forEach(q => {
+            const p = Kit.fill(document.createElement('p'), `${q.text}${q.answer}`);
+            const word = q.why.match(/\{(.+?)\|-\}/)[1];
+            expect([...p.querySelectorAll('ruby')].some(r => r.firstChild.textContent.includes(word)), q.text).toBe(false);
+        })));
+        Kit.setReader({ grade: 7, all: false });
+    });
+});
+
 describe('ふりがな', () => {
     const readings = text => Kit.splitReadings(text).filter(p => p.ruby).map(p => p.ruby);
 
@@ -233,7 +259,7 @@ describe('initSchool', () => {
 
     test('学年を選ぶと、その学年の教科が出る', () => {
         root.querySelector('.level-btn[data-grade="4"]').click();
-        expect([...root.querySelectorAll('.school-card')].map(a => a.getAttribute('href'))).toEqual(['#math-4', '#science-4']);
+        expect([...root.querySelectorAll('.school-card')].map(a => a.getAttribute('href'))).toEqual(Kit.COURSES.filter(id => id.endsWith('-4')).map(id => `#${id}`));
     });
 
     test('知らない学年やユニットの URL でも、えらぶ画面になる', async () => {
@@ -272,6 +298,7 @@ describe('initSchool', () => {
             answer('まる');
             click('.school-next');
         }
+        root.querySelectorAll('rt').forEach(rt => rt.remove());
         expect(root.querySelector('.win').textContent).toContain('ねこに 勝った！');
         expect(JSON.parse(localStorage.getItem(STORAGE_KEY)).stars).toEqual({ 'math-3/u': 3 });
         expect(byText('.school-main-btn', 'つぎ')).toBeTruthy();

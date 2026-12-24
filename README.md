@@ -59,10 +59,10 @@ The website is structured by age group, and each page bundles several games that
 
 `school.html` teaches school subjects by grade, following the Japanese curriculum guidelines (小学校学習指導要領, 2017). Each unit has three steps: an explanation with things to move and try (かいせつ), five practice questions (れんしゅう), and a monster battle (バトル). Winning a battle earns up to three stars and a monster friend, saved in `localStorage`.
 
-| Grade | Math (算数) | Science (理科) |
-|---|---|---|
-| 3rd (小3) | 16 units | 10 units |
-| 4th (小4) | 17 units | 12 units |
+| Grade | Math (算数) | Science (理科) | Japanese (国語) |
+|---|---|---|---|
+| 3rd (小3) | 16 units | 10 units | 15 units |
+| 4th (小4) | 17 units | 12 units | 15 units |
 
 To add a course:
 
