@@ -13,7 +13,7 @@ The website is structured by age group, and each page bundles several games that
     *   Colors and Shapes (いろ・かたち) — find the color, shape, or size that is read aloud
 *   **3-4 years old:** Games that nurture intellectual curiosity and early literacy
     *   Classification Game (なかまさがしゲーム) — 3 levels: same group, odd one out, riddles
-    *   Hiragana Learning (ひらがな学習)
+    *   Hiragana Learning (ひらがな学習) — listen to a word, look at the picture, and choose the missing letter
     *   Katakana Learning (カタカナ学習)
     *   Counting Game (かずかぞえゲーム)
     *   Tracing Play (なぞりあそび) — trace dotted lines and shapes

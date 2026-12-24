@@ -4127,3 +4127,56 @@ footer {
     font-size: 1.3rem;
     font-weight: bold;
 }
+
+/* ひらがな学習: 1 文字を隠したことば */
+.example-word {
+    min-height: 1.4em;
+    margin: 0.5rem 0;
+    font-size: 2rem;
+    font-weight: bold;
+    letter-spacing: 0.15em;
+}
+
+/* 右上の 🔊 ボタンと問題文が重ならないようにする */
+#hiragana-game-container .question-prompt {
+    padding: 0 3.5rem;
+}
+
+/* 文字を大きくし、スマホでもスクロールせずに選べるように横に並べる */
+#hiragana-game-container .choices-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
+    gap: 12px;
+}
+
+#hiragana-game-container .choice-button {
+    width: auto;
+    min-width: 0;
+    min-height: 96px;
+    margin: 0;
+    padding: 8px;
+    font-size: 3.2rem;
+}
+
+#hiragana-game-container .choice-button.correct,
+#hiragana-game-container .choice-button.incorrect {
+    color: #1a1a1a;
+    opacity: 1;
+}
+
+#hiragana-game-container .mode-switch-btn {
+    min-height: 48px;
+    margin: 4px;
+    padding: 0.5rem 1rem;
+    border: 2px solid #4682b4;
+    border-radius: 24px;
+    background: #fff;
+    color: #2c5475;
+    font: inherit;
+    font-weight: bold;
+}
+
+#hiragana-game-container .mode-switch-btn.active {
+    background: #2c5475;
+    color: #fff;
+}
