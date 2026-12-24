@@ -10,8 +10,8 @@ const courses = [
     require('./courses/social-3.js'), require('./courses/english-3.js'),
     require('./courses/math-4.js'), require('./courses/science-4.js'), require('./courses/japanese-4.js'),
     require('./courses/social-4.js'), require('./courses/english-4.js'),
-    require('./courses/math-5.js'), require('./courses/science-5.js'),
-    require('./courses/math-6.js'), require('./courses/science-6.js'),
+    require('./courses/math-5.js'), require('./courses/science-5.js'), require('./courses/japanese-5.js'),
+    require('./courses/math-6.js'), require('./courses/science-6.js'), require('./courses/japanese-6.js'),
 ];
 const units = courses.flatMap(course => course.units.map(unit => ({ name: `${course.id}/${unit.id}`, course, unit })));
 const HAN = /\p{Script=Han}/u;
@@ -90,15 +90,16 @@ describe('コースの内容', () => {
         });
     });
 
-    test('漢字には、すべて読みがある', () => {
+    test.each(courses.map(c => [c.id, c]))('%s の漢字には、すべて読みがある', (_id, course) => {
         const unknown = new Set();
-        const check = value => Kit.parse(String(value)).filter(t => t.unknown).forEach(t => unknown.add(`${t.text}: ${value}`));
+        const seen = new Set();
+        const check = value => !seen.has(value) && seen.add(value) && Kit.parse(String(value)).filter(t => t.unknown).forEach(t => unknown.add(`${t.text}: ${value}`));
         const checkCells = figure => figure.querySelectorAll && figure.tagName === 'TABLE' && figure.querySelectorAll('td, th').forEach(c => HAN.test(c.textContent) && !c.querySelector('ruby') && check(c.textContent));
         const checkAll = q => {
             questionTexts(q).forEach(check);
             if (q.fig) checkCells(q.fig(Figures));
         };
-        units.forEach(({ unit }) => {
+        course.units.forEach(unit => {
             [unit.title, unit.goal, unit.foe].forEach(check);
             lessonQuestions(unit).forEach(checkAll);
             unit.questions.forEach(source => samples(source, 20).forEach(checkAll));
@@ -180,7 +181,7 @@ describe('算数の答えを、問題文から計算しなおす', () => {
 });
 
 describe('国語の漢字', () => {
-    test.each([3, 4])('%s 年で習う漢字を、ぜんぶ 1 回ずつ出す', grade => {
+    test.each([3, 4, 5, 6])('%s 年で習う漢字を、ぜんぶ 1 回ずつ出す', grade => {
         const words = courses.find(c => c.id === `japanese-${grade}`).units.flatMap(u => u.words || []);
         expect(words.map(w => w.kanji).sort()).toEqual([...KANJI_BY_GRADE[grade]].sort());
         words.forEach(w => {
