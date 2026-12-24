@@ -59,6 +59,13 @@
                     <span class="game-title">つぎは なに？</span>
                     <span class="game-description">きまりを みつけよう</span>
                 </button>
+                <button id="memory-game-btn" class="game-nav-button"
+                        role="tab" aria-selected="false" aria-controls="memory-game-section"
+                        aria-label="しんけいすいじゃく - ペアを みつけよう">
+                    <span class="game-icon" aria-hidden="true">🃏</span>
+                    <span class="game-title">しんけいすいじゃく</span>
+                    <span class="game-description">ペアを みつけよう</span>
+                </button>
             </div>
         </div>
 
@@ -75,6 +82,11 @@
         <div id="hiragana-learning-section" class="game-section"
              role="tabpanel" aria-labelledby="hiragana-game-btn" aria-hidden="true">
             <h2>ひらがな学習</h2>
+            <div id="letter-range" class="level-selector" role="group" aria-label="もじの はんい">
+                <button type="button" class="level-btn" data-range="basic" aria-pressed="true">⭐ あ〜の</button>
+                <button type="button" class="level-btn" data-range="rest" aria-pressed="false">⭐⭐ は〜ん</button>
+                <button type="button" class="level-btn" data-range="all" aria-pressed="false">⭐⭐⭐ ぜんぶ</button>
+            </div>
             <div id="hiragana-game-container" role="main" aria-live="polite"></div>
             <div id="progress-summary-container" role="complementary" aria-label="学習進捗"></div>
         </div>
@@ -101,6 +113,12 @@
         <div id="pattern-game-section" class="game-section"
              role="tabpanel" aria-labelledby="pattern-game-btn" aria-hidden="true">
             <div id="pattern-game"></div>
+        </div>
+
+        <!-- しんけいすいじゃくセクション -->
+        <div id="memory-game-section" class="game-section"
+             role="tabpanel" aria-labelledby="memory-game-btn" aria-hidden="true">
+            <div id="memory-game"></div>
         </div>
 
         <div id="parent-controls" role="complementary" aria-label="保護者向けコントロール">
@@ -134,6 +152,7 @@
     <script src="games/counting-game/counting-game.js"></script>
     <script src="games/tracing-game/tracing-game.js"></script>
     <script src="games/pattern-game/pattern-game.js"></script>
+    <script src="games/memory-game/memory-game.js"></script>
     <script>
         // スクリプト読み込み確認
         console.log('📦 スクリプト読み込み状況 (3-4歳):');
@@ -292,6 +311,13 @@
                     section.setAttribute('aria-hidden', 'false');
                     button.classList.add('active');
                     button.setAttribute('aria-selected', 'true');
+                } else if (gameType === 'memory') {
+                    var section = document.getElementById('memory-game-section');
+                    var button = document.getElementById('memory-game-btn');
+                    section.classList.add('active');
+                    section.setAttribute('aria-hidden', 'false');
+                    button.classList.add('active');
+                    button.setAttribute('aria-selected', 'true');
                 }
             }
             
@@ -318,6 +344,21 @@
 
             document.getElementById('pattern-game-btn').addEventListener('click', function() {
                 switchToGame('pattern');
+            });
+
+            document.getElementById('memory-game-btn').addEventListener('click', function() {
+                switchToGame('memory');
+            });
+
+            // ひらがなの出す範囲を選ぶ
+            document.querySelectorAll('#letter-range .level-btn').forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    if (!hiraganaGame) return;
+                    document.querySelectorAll('#letter-range .level-btn').forEach(function(other) {
+                        other.setAttribute('aria-pressed', String(other === btn));
+                    });
+                    hiraganaGame.setLetterRange(btn.dataset.range);
+                });
             });
             
             // 保護者向けボタンを追加

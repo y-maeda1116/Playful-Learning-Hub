@@ -64,6 +64,21 @@ describe('HiraganaLearningGame', () => {
     });
 
     describe('文字セット取得', () => {
+        test.each([
+            ['basic', 'あ', 'は', 25],
+            ['rest', 'は', 'あ', 21],
+            ['all', 'は', 'ア', 46],
+        ])('3-4歳向けの範囲 %s: 「%s」が出て「%s」は出ない', (range, included, excluded, count) => {
+            const game = new HiraganaLearningGame('3-4', mockContainer);
+            game.setLetterRange(range);
+            const ids = game.characters.map(c => c.id);
+            expect(ids).toHaveLength(count);
+            expect(ids).toContain(included);
+            expect(ids).not.toContain(excluded);
+            const choices = game.generateChoices(game.characters[0]);
+            expect(new Set(choices.map(c => c.id)).size).toBe(3);
+        });
+
         test('3-4歳向けは基本ひらがなのみ取得される', () => {
             const game = new HiraganaLearningGame('3-4', mockContainer);
 

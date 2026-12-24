@@ -31,6 +31,8 @@ for (const href of AGE_PAGES) {
       const sectionId = await button.getAttribute('aria-controls');
       const section = page.locator(`#${sectionId}`);
       await expect(section).toBeVisible();
+      // 見えているゲームが、読み上げソフトから隠れたままになっていない
+      await expect(section).not.toHaveAttribute('aria-hidden', 'true');
       await expect(page.locator('.game-section.active')).toHaveCount(1);
     }
     expect(pageErrors).toEqual([]);

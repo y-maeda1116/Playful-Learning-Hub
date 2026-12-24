@@ -4389,3 +4389,117 @@ footer {
     font-size: 1.2rem;
     font-weight: bold;
 }
+
+/* ========================================
+   しんけいすいじゃく / いくつと いくつ
+   ======================================== */
+#memory-game,
+#number-bonds {
+    padding: 1rem;
+    border-radius: 10px;
+    background: #fff;
+    text-align: center;
+}
+
+.memory-message,
+.bond-question,
+.bond-result {
+    min-height: 2em;
+    font-size: 1.2rem;
+    font-weight: bold;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+}
+
+.memory-board {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.6rem;
+    max-width: 420px;
+    margin: 1rem auto;
+}
+
+.memory-card {
+    aspect-ratio: 1;
+    padding: 0;
+    border: 3px solid #2c5475;
+    border-radius: 16px;
+    background: #4682b4;
+    color: #fff;
+    font-size: 2.8rem;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.memory-card.open {
+    background: #fff;
+    color: #333;
+}
+
+.memory-card.word {
+    font-size: 1.2rem;
+}
+
+.memory-card.matched {
+    border-color: #2e7d32;
+    background: #e8f5e9;
+}
+
+.bond-cells {
+    display: grid;
+    grid-template-columns: repeat(5, 44px);
+    justify-content: center;
+    gap: 8px;
+    margin: 1rem 0;
+}
+
+.bond-cell {
+    box-sizing: border-box;
+    height: 44px;
+    border: 3px solid #f9a825;
+    border-radius: 50%;
+    background: #ffca28;
+}
+
+.bond-cell.other {
+    border-color: #1565c0;
+    background: #42a5f5;
+}
+
+.bond-cell.off {
+    border: 3px dashed #999;
+    background: none;
+}
+
+.bond-cell.gone {
+    border: 3px dashed #ccc;
+    background: #f5f5f5;
+}
+
+.bond-formula {
+    font-size: 1.8rem;
+    font-weight: bold;
+}
+
+.bond-choices {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.8rem;
+}
+
+.bond-choice {
+    min-width: 72px;
+    min-height: 72px;
+    border: 3px solid #81c784;
+    border-radius: 16px;
+    background: #fff;
+    color: #333;
+    font-size: 2rem;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.bond-choice:disabled {
+    opacity: 0.35;
+}

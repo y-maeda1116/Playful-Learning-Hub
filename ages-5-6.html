@@ -80,6 +80,20 @@
                     <span class="game-title">はかせクイズ</span>
                     <span class="game-description">せかいの ふしぎを しろう</span>
                 </button>
+                <button id="number-bonds-btn" class="game-nav-button"
+                        role="tab" aria-selected="false" aria-controls="number-bonds-section"
+                        aria-label="いくつと いくつ - 10を つくろう">
+                    <span class="game-icon" aria-hidden="true">🔟</span>
+                    <span class="game-title">いくつと いくつ</span>
+                    <span class="game-description">10を つくろう</span>
+                </button>
+                <button id="memory-game-btn" class="game-nav-button"
+                        role="tab" aria-selected="false" aria-controls="memory-game-section"
+                        aria-label="しんけいすいじゃく - ペアを みつけよう">
+                    <span class="game-icon" aria-hidden="true">🃏</span>
+                    <span class="game-title">しんけいすいじゃく</span>
+                    <span class="game-description">ペアを みつけよう</span>
+                </button>
             </div>
         </div>
 
@@ -149,12 +163,24 @@
             <div id="science-quiz"></div>
         </div>
 
+        <!-- いくつと いくつセクション -->
+        <div id="number-bonds-section" class="game-section"
+             role="tabpanel" aria-labelledby="number-bonds-btn" aria-hidden="true">
+            <div id="number-bonds"></div>
+        </div>
+
+        <!-- しんけいすいじゃくセクション -->
+        <div id="memory-game-section" class="game-section"
+             role="tabpanel" aria-labelledby="memory-game-btn" aria-hidden="true">
+            <div id="memory-game" data-start-level="3"></div>
+        </div>
+
         <div id="parent-controls" role="complementary" aria-label="保護者向けコントロール">
             <!-- 保護者向けボタンがここに追加されます -->
         </div>
         
         <div id="game-progress-summary" class="game-progress-summary" role="complementary" aria-label="学習きろく" aria-live="polite"
-             data-game-progress-summary data-game-ids="hiragana-learning,clock-game,biology-quiz,pattern-game,logic-puzzle,science-quiz"></div>
+             data-game-progress-summary data-game-ids="hiragana-learning,clock-game,biology-quiz,pattern-game,logic-puzzle,science-quiz,number-bonds"></div>
 
         <a href="index.html" class="back-link">トップにもどる</a>
     </main>
@@ -186,6 +212,8 @@
     <script src="games/pattern-game/pattern-game.js"></script>
     <script src="games/logic-puzzle/logic-puzzle.js"></script>
     <script src="games/science-quiz/science-quiz.js"></script>
+    <script src="games/number-bonds/number-bonds.js"></script>
+    <script src="games/memory-game/memory-game.js"></script>
     <script>
         // スクリプト読み込み確認
         console.log('📦 スクリプト読み込み状況:');
@@ -291,10 +319,18 @@
                 } else if (gameType === 'pattern') {
                     document.getElementById('pattern-game-section').classList.add('active');
                     document.getElementById('pattern-game-btn').classList.add('active');
-                } else if (gameType === 'logic-puzzle' || gameType === 'science-quiz') {
+                } else if (['logic-puzzle', 'science-quiz', 'number-bonds', 'memory-game'].includes(gameType)) {
                     document.getElementById(gameType + '-section').classList.add('active');
                     document.getElementById(gameType + '-btn').classList.add('active');
                 }
+
+                // 見えているゲームだけを、読み上げソフトなどから使えるようにする
+                document.querySelectorAll('.game-section').forEach(section => {
+                    section.setAttribute('aria-hidden', String(!section.classList.contains('active')));
+                });
+                document.querySelectorAll('.game-nav-button').forEach(btn => {
+                    btn.setAttribute('aria-selected', String(btn.classList.contains('active')));
+                });
             }
             
             // ひらがな・カタカナ学習ゲームを初期化
@@ -420,6 +456,14 @@
 
             document.getElementById('science-quiz-btn').addEventListener('click', function() {
                 switchToGame('science-quiz');
+            });
+
+            document.getElementById('number-bonds-btn').addEventListener('click', function() {
+                switchToGame('number-bonds');
+            });
+
+            document.getElementById('memory-game-btn').addEventListener('click', function() {
+                switchToGame('memory-game');
             });
             
             // モード切り替えボタンのイベントリスナー
