@@ -24,7 +24,7 @@
         { id: 'english', emoji: '🔤', label: () => '英語' },
     ];
     /** 公開しているコース。ファイルは school/courses/<id>.js */
-    const COURSES = [...[3, 4].flatMap(grade => ['math', 'science', 'japanese', 'social', 'english'].map(subject => `${subject}-${grade}`)), 'math-5', 'science-5', 'japanese-5', 'math-6', 'science-6', 'japanese-6'];
+    const COURSES = [3, 4, 5, 6].flatMap(grade => ['math', 'science', 'japanese', 'social', 'english'].map(subject => `${subject}-${grade}`));
 
     // ---- 乱数 ----
     const R = {
