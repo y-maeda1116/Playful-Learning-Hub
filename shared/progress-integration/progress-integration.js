@@ -112,6 +112,10 @@ class ProgressIntegration {
         // 回答記録（ゲームにイベントシステムがある場合）
         if (typeof game.on === 'function') {
             game.on('answer', (data) => {
+                // 前のセッションが終わったあとの回答は、新しいセッションとして記録する
+                if (this.progressTracker.currentSession === null) {
+                    this.progressTracker.startSession(game.ageGroup, game.mode);
+                }
                 this.progressTracker.recordAttempt(
                     data.character,
                     data.isCorrect,
@@ -119,10 +123,30 @@ class ProgressIntegration {
                 );
             });
             
-            game.on('sessionEnd', () => {
-                this.progressTracker.endSession();
-            });
+            game.on('sessionEnd', () => this.finishSession());
+            this.finishSessionOnPageHide();
         }
+    }
+    
+    /**
+     * セッションを保存する。1 問も答えていなければ、空の記録を残さない。
+     */
+    finishSession() {
+        const session = this.progressTracker.currentSession;
+        if (session === null || (session && session.attempts.length === 0)) return;
+        this.progressTracker.endSession();
+    }
+    
+    /**
+     * ページを閉じる・別のアプリに切り替えるときにもセッションを保存する（登録は 1 回だけ）
+     */
+    finishSessionOnPageHide() {
+        if (this.pageHideRegistered) return;
+        this.pageHideRegistered = true;
+        window.addEventListener('pagehide', () => this.finishSession());
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden') this.finishSession();
+        });
     }
     
     /**

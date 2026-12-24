@@ -218,4 +218,56 @@ describe('HiraganaLearningGame', () => {
             expect(badgeSystem.awardStamp).toHaveBeenCalledWith('character-mastered', expect.objectContaining({ character: 'い' }));
         });
     });
+
+    describe('学習の記録', () => {
+        const { ProgressTracker } = require('../../shared/progress-tracker/progress-tracker.js');
+        const { ProgressIntegration } = require('../../shared/progress-integration/progress-integration.js');
+
+        let integration;
+
+        beforeEach(() => localStorage.clear());
+        // window のリスナーは残るので、次のテストにセッションを持ち越さない
+        afterEach(() => integration.finishSession());
+
+        const setup = () => {
+            integration = new ProgressIntegration();
+            integration.progressTracker = new ProgressTracker();
+            integration.isInitialized = true;
+            const game = new HiraganaLearningGame('3-4', mockContainer);
+            integration.connectGameToProgress(game);
+            const answer = (correct) => {
+                game.startNewRound();
+                game.handleAnswer(game.choices.find(c => (c.id === game.currentCharacter.id) === correct));
+                return game.currentCharacter.id;
+            };
+            return { game, tracker: integration.progressTracker, answer };
+        };
+
+        test('答えた文字と正誤が、文字ごとに残る', () => {
+            const { tracker, answer } = setup();
+            const char = answer(false);
+            const stats = tracker.getCharacterMastery(char);
+            expect(stats).toMatchObject({ character: char, type: 'hiragana', totalAttempts: 1, correctAttempts: 0 });
+            expect(Number.isFinite(stats.averageResponseTime)).toBe(true);
+        });
+
+        test('ページを離れるとセッションが保存され、そのあとの回答は次のセッションになる', () => {
+            const { tracker, answer } = setup();
+            answer(true);
+            window.dispatchEvent(new Event('pagehide'));
+            window.dispatchEvent(new Event('pagehide'));
+            expect(tracker.loadProgress().sessions).toHaveLength(1);
+            answer(true);
+            window.dispatchEvent(new Event('pagehide'));
+            const { sessions } = tracker.loadProgress();
+            expect(sessions.map(s => s.totalQuestions)).toEqual([1, 1]);
+            expect(sessions[1].mode).toBe('hiragana');
+        });
+
+        test('1 問も答えずに離れたら、空の記録を残さない', () => {
+            const { game, tracker } = setup();
+            game.destroy();
+            expect(tracker.loadProgress().sessions).toHaveLength(0);
+        });
+    });
 });

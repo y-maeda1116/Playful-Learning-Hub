@@ -45,6 +45,17 @@ function initQuizGame() {
     let missed = false;
     let answered = false;
 
+    const review = typeof window.createReviewQueue === 'function'
+        ? window.createReviewQueue('quiz') : null;
+    const progress = window.gameProgress
+        ? window.gameProgress.createSession('quiz', { flushEvery: 5 }) : null;
+
+    /** 最初の回答だけを、学習きろくと復習に残す。苦手を克服したら true */
+    function recordFirstAnswer(key, isCorrect) {
+        if (progress) progress.answer(isCorrect);
+        return review ? review.record(key, isCorrect) : false;
+    }
+
     function speak(text) {
         if (typeof window.speakJapanese === 'function') {
             window.speakJapanese(text);
@@ -68,7 +79,8 @@ function initQuizGame() {
         answered = false;
 
         // 同じ動物が続けて出ないようにする
-        const candidates = QUIZ_ANIMALS.filter(animal => animal !== correctAnimal);
+        const notLast = QUIZ_ANIMALS.filter(animal => animal !== correctAnimal);
+        const candidates = review ? review.narrow(notLast, animal => animal.name) : notLast;
         correctAnimal = candidates[Math.floor(Math.random() * candidates.length)];
         cryText.textContent = `「${correctAnimal.cry}」`;
 
@@ -94,6 +106,7 @@ function initQuizGame() {
         if (answered) return;
 
         if (animal !== correctAnimal) {
+            if (!missed) recordFirstAnswer(correctAnimal.name, false);
             missed = true;
             streak = 0;
             resultMessage.textContent = `${animal.name}は「${animal.cry}」だよ。もういっかい！`;
@@ -106,6 +119,7 @@ function initQuizGame() {
         speak(`せいかい！${animal.name}だね。${animal.cry}！`);
 
         if (!missed) {
+            recordFirstAnswer(correctAnimal.name, true);
             streak++;
             if (streak >= QUIZ_STREAK_TO_LEVEL_UP && choiceCount < QUIZ_MAX_CHOICES) {
                 choiceCount++;

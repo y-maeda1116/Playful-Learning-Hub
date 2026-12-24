@@ -109,6 +109,17 @@ function initBiologyQuiz() {
         }
     }
 
+    const review = typeof window.createReviewQueue === 'function'
+        ? window.createReviewQueue('biology-quiz') : null;
+    const progress = window.gameProgress
+        ? window.gameProgress.createSession('biology-quiz', { flushEvery: 5 }) : null;
+
+    /** 最初の回答だけを、学習きろくと復習に残す。苦手を克服したら true */
+    function recordFirstAnswer(key, isCorrect) {
+        if (progress) progress.answer(isCorrect);
+        return review ? review.record(key, isCorrect) : false;
+    }
+
     function speak(text) {
         if (typeof window !== 'undefined' && typeof window.speakJapanese === 'function') {
             window.speakJapanese(text);
@@ -204,15 +215,19 @@ function initBiologyQuiz() {
     }
 
     /** 直前と同じ問題を避けて選ぶ */
-    function pickNext(pool) {
-        const candidates = pool.filter(item => !current || item.emoji !== current.emoji);
+    function pickNext(pool, keyOf) {
+        const notLast = pool.filter(item => !current || item.emoji !== current.emoji);
+        const candidates = review ? review.narrow(notLast, keyOf) : notLast;
         return candidates[Math.floor(Math.random() * candidates.length)];
     }
 
     function makeQuestion() {
-        if (level > 1) return pickNext(BIOLOGY_QUESTIONS[level]);
+        if (level > 1) {
+            const question = pickNext(BIOLOGY_QUESTIONS[level], q => q.question);
+            return { ...question, key: question.question };
+        }
 
-        const creature = pickNext(BIOLOGY_CREATURES);
+        const creature = pickNext(BIOLOGY_CREATURES, c => c.name);
         const others = BIOLOGY_CREATURES.filter(c => c.name !== creature.name);
         return {
             emoji: creature.emoji,
@@ -220,6 +235,7 @@ function initBiologyQuiz() {
             answer: creature.name,
             wrongs: shuffle(others).slice(0, 3).map(c => c.name),
             cry: creature.cry,
+            key: creature.name,
         };
     }
 
@@ -264,7 +280,9 @@ function initBiologyQuiz() {
 
         const feedbackEl = document.getElementById('biology-feedback');
         const isCorrect = selected === current.answer;
-        const detail = current.why || current.cry || '';
+        const overcame = recordFirstAnswer(current.key, isCorrect);
+        const praise = overcame ? 'にがてを こくふくしたね！' : '';
+        const detail = praise + (current.why || current.cry || '');
 
         if (isCorrect) {
             score++;

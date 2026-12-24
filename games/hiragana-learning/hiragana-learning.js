@@ -18,6 +18,14 @@ class HiraganaLearningGame {
         this.isFocusedPractice = options.focusedPractice || false;
         this.focusedCharacters = options.focusedCharacters || [];
         
+        // 回答・セッション終了を外（ProgressIntegration など）に知らせるためのリスナー
+        this.listeners = { answer: [], sessionEnd: [] };
+        this.questionShownAt = 0;
+        this.review = typeof window !== 'undefined' && typeof window.createReviewQueue === 'function'
+            ? window.createReviewQueue('hiragana-learning') : null;
+        this.gameProgressSession = typeof window !== 'undefined' && window.gameProgress
+            ? window.gameProgress.createSession('hiragana-learning', { flushEvery: 5 }) : null;
+        
         // 進捗追跡システム
         this.progressTracker = options.progressTracker || null;
         
@@ -46,6 +54,27 @@ class HiraganaLearningGame {
         this.currentMode = 'recognition'; // 'recognition' | 'writing'
         
         this.initializeGame();
+    }
+    
+    /**
+     * イベントを受け取る関数を登録する
+     * - 'answer': { character, isCorrect, responseTime }
+     * - 'sessionEnd': 引数なし
+     */
+    on(eventName, listener) {
+        if (eventName === 'answer') this.listeners.answer.push(listener);
+        if (eventName === 'sessionEnd') this.listeners.sessionEnd.push(listener);
+    }
+    
+    /**
+     * 文字認識の回答を、学習きろく・復習・リスナーに伝える
+     */
+    reportAnswer(isCorrect) {
+        const character = this.currentCharacter;
+        const responseTime = Date.now() - this.questionShownAt;
+        if (this.gameProgressSession) this.gameProgressSession.answer(isCorrect);
+        if (this.review) this.review.record(character.id, isCorrect);
+        this.listeners.answer.forEach(listener => listener({ character, isCorrect, responseTime }));
     }
     
     /**
@@ -495,8 +524,10 @@ class HiraganaLearningGame {
      * ランダムな文字を取得
      */
     getRandomCharacter() {
-        const randomIndex = Math.floor(Math.random() * this.characters.length);
-        return this.characters[randomIndex];
+        const candidates = this.review
+            ? this.review.narrow(this.characters, char => char.id) : this.characters;
+        const randomIndex = Math.floor(Math.random() * candidates.length);
+        return candidates[randomIndex];
     }
     
     /**
@@ -563,6 +594,7 @@ class HiraganaLearningGame {
     displayQuestion() {
         this.questionDisplay.textContent = this.currentCharacter.id;
         this.questionDisplay.className = 'character-display active';
+        this.questionShownAt = Date.now();
         
         // 文字音声を自動再生（オプション）
         if (this.audioManager && this.difficultySettings.autoPlayCharacterSound !== false) {
@@ -621,6 +653,7 @@ class HiraganaLearningGame {
         
         // 進捗を記録（モチベーションシステム用）
         this.recordAnswerForMotivation(selectedCharacter, isCorrect);
+        this.reportAnswer(isCorrect);
         
         // 年齢に応じたフィードバックメッセージを表示
         setTimeout(() => {
@@ -1081,6 +1114,7 @@ class HiraganaLearningGame {
         // セッション完了処理（再開前に前のセッションを完了扱い）
         if (this.totalQuestions > 0) {
             this.handleSessionComplete();
+            this.listeners.sessionEnd.forEach(listener => listener());
         }
         
         this.score = 0;
@@ -1725,6 +1759,11 @@ class HiraganaLearningGame {
      */
     destroy() {
         this.isGameActive = false;
+        this.listeners.sessionEnd.forEach(listener => listener());
+        if (this.gameProgressSession) {
+            this.gameProgressSession.flush();
+            this.gameProgressSession.dispose();
+        }
         
         // 音声管理システムを破棄
         if (this.audioManager) {

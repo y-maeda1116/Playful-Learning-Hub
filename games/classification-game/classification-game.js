@@ -59,7 +59,19 @@ function initClassificationGame() {
     let round = null;
     let lastKey = null;
     let answered = false;
+    let missed = false;
     let nextTimer = null;
+
+    const review = typeof window.createReviewQueue === 'function'
+        ? window.createReviewQueue('classification-game') : null;
+    const progress = window.gameProgress
+        ? window.gameProgress.createSession('classification-game', { flushEvery: 5 }) : null;
+
+    /** 最初の回答だけを、学習きろくと復習に残す。苦手を克服したら true */
+    function recordFirstAnswer(key, isCorrect) {
+        if (progress) progress.answer(isCorrect);
+        return review ? review.record(key, isCorrect) : false;
+    }
 
     function speak(text) {
         if (typeof window.speakJapanese === 'function') {
@@ -79,9 +91,13 @@ function initClassificationGame() {
     const pick = array => array[Math.floor(Math.random() * array.length)];
     const toItem = ([emoji, name], isCorrect, hint) => ({ emoji, name, isCorrect, hint });
 
+    /** 同じお題でも、レベルが違えば別の問題として覚える */
+    const reviewKey = key => `${level}:${key}`;
+
     /** 直前と同じお題を避けて選ぶ */
     function pickKey(keys) {
-        lastKey = pick(keys.filter(key => key !== lastKey));
+        const notLast = keys.filter(key => key !== lastKey);
+        lastKey = pick(review ? review.narrow(notLast, reviewKey) : notLast);
         return lastKey;
     }
 
@@ -157,6 +173,7 @@ function initClassificationGame() {
     function setupNewRound() {
         clearTimeout(nextTimer);
         answered = false;
+        missed = false;
         round = roundMakers[level]();
 
         gameContainer.querySelectorAll('.level-btn').forEach(button => {
@@ -186,14 +203,18 @@ function initClassificationGame() {
         const explanation = item.hint ? `${item.name}は ${item.hint} だよ。` : `${item.name}だね。`;
 
         if (!item.isCorrect) {
+            if (!missed) recordFirstAnswer(reviewKey(lastKey), false);
+            missed = true;
             resultElement.textContent = `${explanation}もういちど さがしてみよう！`;
             speak(resultElement.textContent);
             return;
         }
 
         answered = true;
-        resultElement.textContent = `せいかい！${explanation} 🎉`;
-        speak(`せいかい！${explanation}`);
+        const overcame = !missed && recordFirstAnswer(reviewKey(lastKey), true);
+        const praise = overcame ? 'にがてを こくふくしたね！' : '';
+        resultElement.textContent = `せいかい！${explanation}${praise} 🎉`;
+        speak(`せいかい！${explanation}${praise}`);
         nextTimer = setTimeout(() => {
             setupNewRound();
             // ほかのゲームに切り替えたあとは読み上げない

@@ -58,12 +58,12 @@ Progress is saved in the browser (`localStorage`) in two separate ways. Nothing 
 | Mechanism | Used by | Where it is shown |
 |---|---|---|
 | `shared/progress-tracker/` + `shared/progress-integration/` (per-character stats, badges, gamification) | Hiragana/Katakana learning (`games/hiragana-learning/`), on `ages-3-4.html` and `ages-5-6.html` | The learning summary on those pages |
-| `shared/game-progress/` (play count and correct/total answers per game) | Math Battle (`math-battle`), Multiplication Battle (`multiplication-battle`), Kanji Puzzle (`kanji-puzzle`), Clock Game (`clock-game`) | "学習きろく" panel on `ages-5-6.html` (clock), `ages-7-8.html`, `ages-9-10.html`, and `ages-11-12.html` |
+| `shared/game-progress/` (play count and correct/total answers per game) | Math Battle (`math-battle`), Multiplication Battle (`multiplication-battle`), Kanji Puzzle (`kanji-puzzle`), Clock Game (`clock-game`), Animal Sound Quiz (`quiz`), Classification Game (`classification-game`), Biology Quiz (`biology-quiz`), Hiragana/Katakana (`hiragana-learning`) | "学習きろく" panel on `ages-1-2.html`, `ages-3-4.html`, `ages-5-6.html`, `ages-7-8.html`, `ages-9-10.html`, and `ages-11-12.html` |
 
 Known limitations:
 
-*   `ages-3-4.html` and `ages-5-6.html` create the Hiragana game without a `progressTracker` option and `ProgressIntegration` cannot attach to it (the game has no `on` method), so Hiragana/Katakana answers are not recorded on those pages yet. The first row of the table above describes the intended integration.
-*   `games/kanji-puzzle/kanji-puzzle.js` calls `require` at load time, so it does not run in the browser until the browser fix in PR #42 is merged. Recording for Kanji Puzzle takes effect after that.
+*   Writing practice and word building inside the Hiragana/Katakana game are not recorded. Only the letter questions are.
+*   Badges and gamification need the `progressTracker` option of the Hiragana game, which the age pages do not pass.
 
 All other games do not record progress yet. `games/emotion-game/` only references the shared modules in a comment and does not use them.
 
@@ -77,6 +77,10 @@ progress.flush();           // or save the pending answers as one session right 
 ```
 
 Then add the game id to a `data-game-ids` list in the "学習きろく" element of the age page and a label in `GAME_LABELS`.
+
+### Reviewing missed questions
+
+`shared/review-queue/` remembers missed questions in `localStorage` and brings one back every third question until it is answered correctly twice. The Animal Sound Quiz, Classification Game, Biology Quiz, and Hiragana/Katakana games use it.
 
 ## Project Structure
 

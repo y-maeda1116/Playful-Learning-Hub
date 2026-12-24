@@ -168,6 +168,40 @@ describe('initBiologyQuiz', () => {
         expect(container.querySelector('.biology-creature')).not.toBeNull();
     });
 
+    test('まちがえた生き物が 3 問に 1 回出て、2 回正解すると「こくふく」になる', () => {
+        vi.useFakeTimers();
+        localStorage.clear();
+        require('../../shared/review-queue/review-queue.js');
+        const { gameProgress } = require('../../shared/game-progress/game-progress.js');
+        window.gameProgress = gameProgress;
+        initBiologyQuiz();
+
+        const emoji = () => container.querySelector('#biology-creature').textContent;
+        const answer = (correct) => {
+            const name = BIOLOGY_CREATURES.find(c => c.emoji === emoji()).name;
+            Array.from(container.querySelectorAll('.biology-choice-btn'))
+                .find(b => (b.dataset.name === name) === correct).click();
+            const text = container.querySelector('#biology-feedback').textContent;
+            vi.advanceTimersByTime(3000);
+            return text;
+        };
+        const missed = emoji();
+        answer(false);
+        answer(true);
+        // 3 問目に、まちがえた問題が出る
+        expect(emoji()).toBe(missed);
+        const texts = Array.from({ length: 9 }, () => answer(true));
+        expect(texts[0]).not.toContain('こくふく');
+        expect(texts.filter(t => t.includes('こくふく'))).toHaveLength(1);
+        // 5 問ごとに学習きろくに残る
+        expect(gameProgress.getStats('biology-quiz')).toMatchObject({ plays: 2, correct: 9, total: 10 });
+
+        delete window.gameProgress;
+        delete window.createReviewQueue;
+        localStorage.clear();
+        vi.useRealTimers();
+    });
+
     test('名前・絵文字は重複せず、選択肢も重複しない', () => {
         for (const key of ['name', 'emoji']) {
             expect(new Set(BIOLOGY_CREATURES.map(c => c[key])).size).toBe(BIOLOGY_CREATURES.length);
