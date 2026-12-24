@@ -10,6 +10,8 @@ const courses = [
     require('./courses/social-3.js'), require('./courses/english-3.js'),
     require('./courses/math-4.js'), require('./courses/science-4.js'), require('./courses/japanese-4.js'),
     require('./courses/social-4.js'), require('./courses/english-4.js'),
+    require('./courses/math-5.js'),
+    require('./courses/math-6.js'),
 ];
 const units = courses.flatMap(course => course.units.map(unit => ({ name: `${course.id}/${unit.id}`, course, unit })));
 const HAN = /\p{Script=Han}/u;
@@ -150,17 +152,17 @@ describe('算数の答えを、問題文から計算しなおす', () => {
         });
     });
 
-    test('分数のたし算・ひき算は、選んだ答えだけが正しい', () => {
+    test('分数の計算は、選んだ答えだけが正しい', () => {
         const value = text => {
             const [whole, fraction = ''] = text.split(/と?\[/);
             const [top, bottom] = fraction.replace(']', '').split('/').map(Number);
             return Number(whole) + (fraction ? top / bottom : 0);
         };
-        const found = all.filter(({ q }) => q.type === 'choice' && /^[\d[\]/]+[+−][\d[\]/]+ の答えは？$/.test(q.text));
+        const found = all.filter(({ q }) => q.type === 'choice' && /^[\d[\]/]+[+−×÷][\d[\]/]+ の答えは？$/.test(q.text));
         expect(found.length).toBeGreaterThan(500);
         found.forEach(({ q }) => {
-            const [, a, sign, b] = q.text.match(/^([\d[\]/]+)([+−])([\d[\]/]+) /);
-            const expected = value(a) + (sign === '+' ? 1 : -1) * value(b);
+            const [, a, sign, b] = q.text.match(/^([\d[\]/]+)([+−×÷])([\d[\]/]+) /);
+            const expected = { '+': value(a) + value(b), '−': value(a) - value(b), '×': value(a) * value(b), '÷': value(a) / value(b) }[sign];
             expect(value(q.answer), q.text).toBeCloseTo(expected, 9);
             q.wrongs.forEach(wrong => expect(Math.abs(value(wrong) - expected), `${q.text} ${wrong}`).toBeGreaterThan(1e-9));
         });

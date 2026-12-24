@@ -632,11 +632,137 @@
             names && text(19 + x * 32, 23 + y * 32, label(name), { 'font-size': label(name).length > 2 ? 9.5 : 12, fill: hit ? '#fff' : INK }));
     }));
 
+    // ---- 高学年の図形とグラフ ----
+    /** 点をむすんだ図形に、文字と点線を付ける。labels は [横, たて, 文字]、dashes は [x1, y1, x2, y2] の並び */
+    const labelled = (points, labels = [], dashes = [], width = 300, height = 190, name = '図形') => svg(width, height, name, poly(points),
+        dashes.map(d => line(...d, { stroke: RED, 'stroke-dasharray': '6 4' })), labels.map(([x, y, value]) => text(x, y, value, { 'font-size': 16 })));
+
+    const parallelogram = (base, height) => labelled([[80, 30], [260, 30], [210, 140], [30, 140]],
+        [[120, 166, `${base}cm`], [112, 92, `${height}cm`]], [[80, 30, 80, 140]], 300, 180, '平行四辺形');
+    const triangleArea = (base, height) => labelled([[110, 24], [260, 140], [40, 140]],
+        [[150, 166, `${base}cm`], [140, 96, `${height}cm`]], [[110, 24, 110, 140]], 300, 180, '三角形');
+    const trapezoid = (top, bottom, height) => labelled([[90, 34], [200, 34], [260, 140], [40, 140]],
+        [[145, 24, `${top}cm`], [150, 166, `${bottom}cm`], [122, 94, `${height}cm`]], [[90, 34, 90, 140]], 300, 180, '台形');
+    const rhombus = (wide, tall) => labelled([[150, 16], [260, 90], [150, 164], [40, 90]],
+        [[100, 82, `${wide}cm`], [178, 140, `${tall}cm`]], [[40, 90, 260, 90], [150, 16, 150, 164]], 300, 184, 'ひし形（たてと横の対角線の長さつき）');
+
+    /** 円の中にかいた正多角形。spokes で中心からの線も引く */
+    function polygon(sides, { spokes = false, ring = true, label = '' } = {}) {
+        const points = range(sides).map(i => polar(110, 110, 88, 90 + (360 / sides) * i));
+        return svg(220, 220, `正${sides}角形`, ring && circle(110, 110, 88, { fill: '#fff', stroke: '#8fa3b5' }), poly(points),
+            spokes && points.map(([x, y]) => line(110, 110, x, y, { stroke: RED, 'stroke-width': 1.5 })),
+            label && text(...polar(110, 114, 40, 90 + 180 / sides), label, { 'font-size': 15 }));
+    }
+
+    const PASTELS = ['#9cc7ea', '#ffc58a', '#a5d9b4', '#fbe08a', '#cfd8dc', '#d9c8ef'];
+    /** 割合の円グラフ。data は [名前, %] の並び。真上から右回りにかく */
+    function pie(data) {
+        const colors = PASTELS;
+        let sum = 0;
+        return svg(260, 250, '円グラフ', range(100).map(i => {
+            const long = i % 10 === 0;
+            return line(...polar(130, 124, 104, 90 - i * 3.6), ...polar(130, 124, long ? 111 : 107, 90 - i * 3.6), { 'stroke-width': 1 });
+        }), data.map(([name, percent], i) => {
+            const from = sum;
+            sum += percent;
+            const [x1, y1] = polar(130, 124, 104, 90 - from * 3.6);
+            const [x2, y2] = polar(130, 124, 104, 90 - sum * 3.6);
+            const [tx, ty] = polar(130, 124, 66, 90 - (from + percent / 2) * 3.6);
+            return el('g', {}, path(`M130 124 L${x1} ${y1} A104 104 0 ${percent > 50 ? 1 : 0} 1 ${x2} ${y2} Z`, { fill: colors[i % colors.length], stroke: '#fff' }),
+                text(tx, ty + 4, name, { 'font-size': 14 }));
+        }), [0, 25, 50, 75].map(v => text(...polar(130, 129, 119, 90 - v * 3.6), v, { 'font-size': 11 })));
+    }
+
+    /** 割合の帯グラフ。rows は [見出し, [[名前, %], ...]] の並び */
+    function bands(rows) {
+        const colors = PASTELS;
+        return svg(420, rows.length * 62 + 34, '帯グラフ', rows.map(([title, data], r) => {
+            let sum = 0;
+            const y = 22 + r * 62;
+            return el('g', {}, text(26, y + 24, title, { 'font-size': 13 }), data.map(([name, percent], i) => {
+                const x = 54 + sum * 3.5;
+                sum += percent;
+                return el('g', {}, rect(x, y, percent * 3.5, 38, { fill: colors[i % colors.length], stroke: '#fff' }), text(x + percent * 1.75, y + 24, name, { 'font-size': 13 }));
+            }));
+        }), range(11).map(i => el('g', {}, line(54 + i * 35, rows.length * 62 + 4, 54 + i * 35, rows.length * 62 + 11, { 'stroke-width': 1 }),
+            text(54 + i * 35, rows.length * 62 + 26, i * 10, { 'font-size': 11 }))));
+    }
+
+    /** 角柱（sides 角柱）と円柱（sides = 0）の見取図 */
+    function prism(sides, label = '') {
+        const rx = 70; const ry = 24; const top = 36; const bottom = 150;
+        if (!sides) {
+            return svg(240, 190, '円柱', path(`M50 ${top} V${bottom} A${rx} ${ry} 0 0 0 190 ${bottom} V${top}`, { fill: PALE }),
+                path(`M50 ${bottom} A${rx} ${ry} 0 0 1 190 ${bottom}`, { stroke: '#7d93a5', 'stroke-dasharray': '5 4' }),
+                el('ellipse', { cx: 120, cy: top, rx, ry, fill: '#eef6fc', stroke: INK, 'stroke-width': 2 }), label && text(120, 184, label));
+        }
+        const turn = sides === 3 ? 90 : sides === 4 ? 25 : 90 / sides;
+        const ring = y => range(sides).map(i => { const [x, dy] = polar(0, 0, 1, turn + (360 / sides) * i); return [120 + x * rx, y + dy * ry]; });
+        const upper = ring(top); const lower = ring(bottom);
+        const xs = lower.map(([x]) => x);
+        const back = i => lower[i][1] < bottom - 1 && lower[i][0] > Math.min(...xs) + 1 && lower[i][0] < Math.max(...xs) - 1;
+        const hidden = { stroke: '#7d93a5', 'stroke-dasharray': '5 4' };
+        return svg(240, 190, `${sides}角柱`, range(sides).map(i => { const j = (i + 1) % sides; const far = back(i) || back(j); return el('g', {}, line(...lower[i], ...lower[j], far ? hidden : {}), line(...upper[i], ...lower[i], back(i) ? hidden : {})); }),
+            poly(upper, { fill: '#c7dff1' }), label && text(120, 184, label));
+    }
+
+    /** 対称な形。kind は図形の名前。axis で対称の軸、center で対称の中心をかく */
+    function symmetric(kind, { axis = [], center = false } = {}) {
+        const shapes = new Map([
+            ['heart', 'M100 60 C80 20 20 30 30 80 C36 116 80 140 100 164 C120 140 164 116 170 80 C180 30 120 20 100 60 Z'],
+            ['arrow', 'M100 24 L160 90 L124 90 L124 166 L76 166 L76 90 L40 90 Z'],
+            ['parallelogram', 'M70 50 L180 50 L130 140 L20 140 Z'],
+            ['z', 'M40 36 L160 36 L160 60 L84 140 L160 140 L160 164 L40 164 L40 140 L116 60 L40 60 Z'],
+            ['rectangle', 'M30 55 L170 55 L170 145 L30 145 Z'],
+            ['isosceles', 'M100 30 L160 160 L40 160 Z'],
+            ['plus', 'M78 30 H122 V78 H170 V122 H122 V170 H78 V122 H30 V78 H78 Z'],
+        ]);
+        return svg(200, 200, '図形', path(shapes.get(kind), { fill: PALE }),
+            axis.map(a => line(...polar(100, 100, 96, a), ...polar(100, 100, 96, a + 180), { stroke: RED, 'stroke-dasharray': '7 4' })),
+            center && circle(100, center === true ? 100 : center, 5, { fill: RED, stroke: 'none' }));
+    }
+
+    /**
+     * 横 x とたて y のグラフ。lines は [[x, y], ...] の並びをいくつか、marks は [x, y, 文字] の並び
+     * 目もりは 0 から xMax、0 から yMax まで
+     */
+    function plot({ xMax, yMax, xStep = 1, yStep = 1, xName = '', yName = '', lines: curves = [], marks = [], dots: showDots = false }) {
+        const X = v => 46 + (v / xMax) * 330; const Y = v => 236 - (v / yMax) * 200;
+        const colors = [RED, BLUE];
+        return svg(420, 274, 'グラフ', range(Math.round(xMax / xStep) + 1).map(i => el('g', {}, line(X(i * xStep), 36, X(i * xStep), 236, { 'stroke-width': i ? 0.6 : 2 }), text(X(i * xStep), 254, tidy(i * xStep), { 'font-size': 12 }))),
+            range(Math.round(yMax / yStep) + 1).map(i => el('g', {}, line(46, Y(i * yStep), 376, Y(i * yStep), { 'stroke-width': i ? 0.6 : 2 }), i > 0 && text(26, Y(i * yStep) + 4, tidy(i * yStep), { 'font-size': 12 }))),
+            text(46, 20, yName, { 'font-size': 13 }), text(390, 270, xName, { 'font-size': 13 }),
+            curves.map((points, i) => el('g', {}, el('polyline', { points: points.map(([a, b]) => `${X(a)},${Y(b)}`).join(' '), fill: 'none', stroke: colors[i % 2], 'stroke-width': 3 }),
+                showDots && points.map(([a, b]) => circle(X(a), Y(b), 4, { fill: colors[i % 2], stroke: 'none' })))),
+            marks.map(([a, b, name]) => el('g', {}, circle(X(a), Y(b), 5, { fill: INK, stroke: 'none' }), text(X(a) + 14, Y(b) - 9, name, { 'font-size': 14 }))));
+    }
+
+    /** ドットプロット。values は数の並び */
+    function dotPlot(values, from, to, unit = '') {
+        const x = v => 30 + ((v - from) / (to - from)) * 360;
+        const count = new Map();
+        return svg(420, 160, 'ドットプロット', line(16, 124, 404, 124),
+            range(to - from + 1).map(i => el('g', {}, line(x(from + i), 118, x(from + i), 130, { 'stroke-width': 1.3 }), (to - from < 15 || i % 5 === 0) && text(x(from + i), 148, from + i, { 'font-size': 13 }))),
+            values.map(v => { const k = count.get(v) || 0; count.set(v, k + 1); return circle(x(v), 108 - k * 18, 7, { fill: BLUE, stroke: 'none' }); }),
+            unit && text(394, 104, `(${unit})`, { 'font-size': 12 }));
+    }
+
+    /** ヒストグラム（柱状グラフ）。counts は階級ごとの人数。はしの値は from から step ずつ */
+    function histogram(counts, from, step, unit = '') {
+        const max = Math.max(...counts) + 1;
+        const w = 330 / counts.length; const y = v => 196 - (v / max) * 160;
+        return svg(410, 236, 'ヒストグラム', text(26, 18, '(人)', { 'font-size': 13 }),
+            range(max + 1).map(i => el('g', {}, line(48, y(i), 382, y(i), { 'stroke-width': 0.6 }), text(32, y(i) + 5, i, { 'font-size': 12 }))),
+            counts.map((c, i) => rect(48 + i * w, y(c), w, 196 - y(c), { fill: BLUE, stroke: '#fff' })),
+            range(counts.length + 1).map(i => text(48 + i * w, 214, tidy(from + i * step), { 'font-size': 13 })), unit && text(384, 230, `(${unit})`, { 'font-size': 12 }));
+    }
+
     const SchoolFigures = {
         svg, text, line, rect, circle, path, poly, arrow, emoji, dots, plates, numberLine, fractionBars, strips, hissan, hissanDivision, tape, soroban,
         clock, scale, balance, round, ballsInBox, triangles, angle, gridRect, lShape, quads, linePairs, box, squares, coordinates, bars, lineGraph, table,
         shadow, moon, circuit, magnets, syringe, insect, plant, lens, rubberCar, arm, sky, orion, starPath, boiling, heating,
         MAP_SYMBOLS, mapSymbol, compass, townMap, PREFECTURES, japan,
+        labelled, parallelogram, triangleArea, trapezoid, rhombus, polygon, pie, bands, prism, symmetric, plot, dotPlot, histogram,
     };
     if (typeof window !== 'undefined') window.SchoolFigures = SchoolFigures;
     if (isNode) module.exports = SchoolFigures;
