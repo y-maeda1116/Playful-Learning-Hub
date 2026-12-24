@@ -21,10 +21,10 @@ function initClockGame() {
         : { answer() {}, flush() {} };
 
     const difficultyConfig = {
-        1: { minuteStep: 60, label: 'じちょうど' },
-        2: { minuteStep: 30, label: 'はん' },
-        3: { minuteStep: 15, label: '15ふん単位' },
-        4: { minuteStep: 5, label: '5ふん単位' },
+        1: { minuteStep: 60, label: 'なんじ ちょうど' },
+        2: { minuteStep: 30, label: 'なんじ はん' },
+        3: { minuteStep: 15, label: '15ふんずつ' },
+        4: { minuteStep: 5, label: '5ふんずつ' },
     };
 
     function createClockSVG(hours, minutes, size) {
@@ -114,8 +114,16 @@ function initClockGame() {
     }
 
     function formatTime(hours, minutes) {
-        const m = minutes.toString().padStart(2, '0');
-        return `${hours}:${m}`;
+        if (minutes === 0) return `${hours}じ`;
+        if (minutes === 30) return `${hours}じ はん`;
+        return `${hours}じ ${minutes}ふん`;
+    }
+
+    /** 読み上げ用。「じ」「ふん」だと読みまちがえるので漢字にする */
+    function speakTime(prefix, { hours, minutes }) {
+        if (typeof window.speakJapanese !== 'function') return;
+        const rest = minutes === 0 ? '' : minutes === 30 ? '半' : `${minutes}分`;
+        window.speakJapanese(`${prefix}${hours}時${rest}`);
     }
 
     function buildUI() {
@@ -149,7 +157,7 @@ function initClockGame() {
 
         const prompt = document.createElement('p');
         prompt.className = 'clock-prompt';
-        prompt.textContent = 'このとけいの時刻は？';
+        prompt.textContent = 'なんじかな？';
         gameContainer.appendChild(prompt);
 
         const choicesArea = document.createElement('div');
@@ -209,6 +217,7 @@ function initClockGame() {
         const feedbackEl = document.getElementById('clock-feedback');
         const isCorrect = selected === correctTime;
         progress.answer(isCorrect);
+        speakTime(isCorrect ? 'せいかい！' : 'こたえは、', currentAnswer);
 
         if (isCorrect) {
             score++;
@@ -225,14 +234,14 @@ function initClockGame() {
             }
         } else {
             buttonElement.classList.add('incorrect');
-            feedbackEl.textContent = `ざんねん... こたえは ${correctTime} です 💪`;
+            feedbackEl.textContent = `ざんねん... こたえは ${correctTime} だよ 💪`;
             feedbackEl.style.color = '#c62828';
         }
 
         const scoreEl = document.getElementById('clock-score-display');
         scoreEl.textContent = `スコア: ${score}`;
 
-        setTimeout(() => setupNewRound(), 1500);
+        setTimeout(() => setupNewRound(), isCorrect ? 1500 : 3000);
     }
 
     buildUI();

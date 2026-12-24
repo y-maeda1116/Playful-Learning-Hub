@@ -10,7 +10,8 @@ function initCountingGame() {
     let targetCount = 0;
     let tapCount = 0;
     let currentObject = null;
-    let maxNumber = 3;
+    // はじめの上限。ページごとに data-start-max で変えられる
+    let maxNumber = Number(gameContainer.dataset.startMax) || 3;
     let score = 0;
     let waitingForAnswer = false;
 
@@ -22,6 +23,12 @@ function initCountingGame() {
         { emoji: '🐱', name: 'ねこ' },
         { emoji: '🚗', name: 'くるま' },
     ];
+
+    const numberWords = ['いち', 'に', 'さん', 'よん', 'ご', 'ろく', 'なな', 'はち', 'きゅう', 'じゅう'];
+
+    function speak(text) {
+        if (typeof window.speakJapanese === 'function') window.speakJapanese(text);
+    }
 
     function buildUI() {
         gameContainer.textContent = '';
@@ -97,6 +104,7 @@ function initCountingGame() {
         tapCount++;
         element.classList.add('counted');
         element.textContent = `${currentObject.emoji} ${tapCount}`;
+        speak(numberWords[tapCount - 1] + (tapCount >= targetCount ? '。いくつ あったかな？' : ''));
 
         if (tapCount >= targetCount) {
             waitingForAnswer = true;
@@ -140,6 +148,7 @@ function initCountingGame() {
             buttonElement.classList.add('correct');
             feedbackEl.textContent = 'せいかい！ 🎉';
             feedbackEl.style.color = '#2e7d32';
+            speak(`せいかい！${numberWords[targetCount - 1]}だね。`);
 
             if (score >= 4 && maxNumber < 5) {
                 maxNumber = 5;
@@ -150,6 +159,7 @@ function initCountingGame() {
             buttonElement.classList.add('incorrect');
             feedbackEl.textContent = `ざんねん... こたえは ${targetCount} だよ 💪`;
             feedbackEl.style.color = '#c62828';
+            speak(`こたえは、${numberWords[targetCount - 1]}だよ。`);
         }
 
         const scoreEl = document.getElementById('counting-score-display');

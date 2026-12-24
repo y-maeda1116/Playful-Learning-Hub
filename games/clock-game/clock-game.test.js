@@ -50,7 +50,7 @@ describe('initClockGame', () => {
 
         const buttons = container.querySelectorAll('.clock-choice-btn');
         buttons.forEach(btn => {
-            expect(btn.textContent).toMatch(/\d+:\d{2}/);
+            expect(btn.textContent).toMatch(/^\d{1,2}じ/);
         });
     });
 
@@ -74,7 +74,7 @@ describe('initClockGame: 学習きろく', () => {
     const answerOnce = () => {
         document.querySelector('.clock-choice-btn').click();
         const isCorrect = document.getElementById('clock-feedback').textContent.startsWith('せいかい');
-        vi.advanceTimersByTime(1500); // 次の問題へ
+        vi.advanceTimersByTime(3000); // 次の問題へ
         return isCorrect;
     };
 

@@ -23,7 +23,7 @@ The website is structured by age group, and each page bundles several games that
     *   Hiragana & Katakana Learning (ひらがな・カタカナ学習)
     *   Word Relay (ことばリレー) — shiritori word chain
     *   Clock Play (とけいあそび)
-    *   Shape Puzzle (ずけいパズル)
+    *   Shape Puzzle (ずけいパズル) — find the pieces that make the shadow shape
     *   Biology Quiz (せいぶつクイズ) — 3 levels: names, how creatures live, surprising facts
     *   What Comes Next (つぎは なに？) — starts at level 2
 *   **7-8 years old (1st-2nd Grade):** Games to solidify foundational academic skills

@@ -71,4 +71,23 @@ describe('initCountingGame', () => {
         const choices = container.querySelectorAll('.counting-number-btn');
         expect(choices.length).toBeGreaterThanOrEqual(2);
     });
+
+    test('タップするたびに数を読み上げる', () => {
+        window.speakJapanese = vi.fn();
+        initCountingGame();
+        const objects = [...container.querySelectorAll('.counting-object-btn')];
+        objects.forEach(obj => obj.click());
+        expect(window.speakJapanese.mock.calls[0][0]).toMatch(/^いち/);
+        expect(window.speakJapanese).toHaveBeenCalledTimes(objects.length);
+        expect(window.speakJapanese.mock.lastCall[0]).toContain('いくつ');
+        delete window.speakJapanese;
+    });
+
+    test('data-start-max で、はじめの数の上限を変えられる', () => {
+        container.dataset.startMax = '5';
+        vi.spyOn(Math, 'random').mockReturnValue(0.99);
+        initCountingGame();
+        expect(container.querySelectorAll('.counting-object-btn')).toHaveLength(5);
+        vi.restoreAllMocks();
+    });
 });

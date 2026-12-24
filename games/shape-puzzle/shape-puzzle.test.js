@@ -3,7 +3,7 @@
  * Tests for ShapePuzzle
  */
 
-const { initShapePuzzle } = require('./shape-puzzle.js');
+const { initShapePuzzle, SHAPE_PUZZLES, SHAPE_PIECES } = require('./shape-puzzle.js');
 
 describe('initShapePuzzle', () => {
     let container;
@@ -45,23 +45,25 @@ describe('initShapePuzzle', () => {
         expect(buttons.length).toBe(3);
     });
 
-    test('選択肢に + 記号が含まれる（構成要素の結合）', () => {
-        initShapePuzzle();
-
-        const buttons = container.querySelectorAll('.shape-choice-btn');
-        buttons.forEach(btn => {
-            expect(btn.textContent).toContain('+');
-        });
+    test('すべてのパズルのピースが定義されている', () => {
+        SHAPE_PUZZLES.forEach(p => p.parts.forEach(([piece]) => expect(SHAPE_PIECES.has(piece)).toBe(true)));
     });
 
-    test('正しい構成を選ぶとせいかいフィードバック', () => {
-        initShapePuzzle();
+    test('正解は 1 つだけ。まちがえても選び直せて、正解するとスコアが増える', () => {
+        for (let i = 0; i < 50; i++) {
+            initShapePuzzle();
+            const name = container.querySelector('.shape-target-name').textContent;
+            const key = SHAPE_PUZZLES.find(p => p.name === name).parts.map(([piece]) => piece).sort().join('+');
+            const buttons = [...container.querySelectorAll('.shape-choice-btn')];
+            expect(buttons.filter(b => b.dataset.parts === key)).toHaveLength(1);
 
-        const buttons = container.querySelectorAll('.shape-choice-btn');
-        // 正解は不明なので、クリックしてフィードバックを確認
-        buttons[0].click();
-
-        const feedback = container.querySelector('.shape-feedback');
-        expect(feedback.textContent.length).toBeGreaterThan(0);
+            buttons.find(b => b.dataset.parts !== key).click();
+            expect(container.querySelector('.shape-score').textContent).toBe('スコア: 0');
+            const correct = buttons.find(b => b.dataset.parts === key);
+            correct.click();
+            correct.click();
+            expect(container.querySelector('.shape-feedback').textContent).toContain('せいかい');
+            expect(container.querySelector('.shape-score').textContent).toBe('スコア: 1');
+        }
     });
 });

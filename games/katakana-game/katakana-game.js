@@ -11,6 +11,7 @@ function initKatakanaGame() {
     let score = 0;
     let difficulty = 1;
     let gameActive = true;
+    let answered = false;
 
     const katakanaRows = {
         a:  ['ア','イ','ウ','エ','オ'],
@@ -39,6 +40,20 @@ function initKatakanaGame() {
     };
 
     const rowOrder = ['a', 'k', 's', 't', 'n', 'h', 'm', 'y', 'r', 'w'];
+
+    function speak(text) {
+        if (typeof window.speakJapanese === 'function') window.speakJapanese(text);
+    }
+
+    /** ほかのゲームに切り替えたあとは読み上げない */
+    function isShown() {
+        const section = gameContainer.closest('.game-section');
+        return !section || section.classList.contains('active');
+    }
+
+    function askQuestion() {
+        speak(`${currentKatakana.katakana}。おなじ ひらがなは どれかな？`);
+    }
 
     function getActiveRows() {
         if (difficulty === 1) return ['a', 'k', 's', 't', 'n'];
@@ -93,6 +108,7 @@ function initKatakanaGame() {
     function setupNewRound() {
         const feedbackEl = document.getElementById('katakana-feedback');
         feedbackEl.textContent = '';
+        answered = false;
 
         const pairs = getAllPairs();
         const target = pairs[Math.floor(Math.random() * pairs.length)];
@@ -109,6 +125,13 @@ function initKatakanaGame() {
         const prompt = document.createElement('p');
         prompt.textContent = 'これとおなじひらがなは？';
         questionArea.appendChild(prompt);
+
+        const speakBtn = document.createElement('button');
+        speakBtn.type = 'button';
+        speakBtn.className = 'speak-btn';
+        speakBtn.textContent = '🔊 きく';
+        speakBtn.addEventListener('click', askQuestion);
+        questionArea.appendChild(speakBtn);
 
         const choicesCount = difficulty === 1 ? 3 : 4;
         const wrongPairs = pairs
@@ -132,7 +155,8 @@ function initKatakanaGame() {
     }
 
     function checkAnswer(selected, buttonElement) {
-        if (!gameActive || !currentKatakana) return;
+        if (!gameActive || !currentKatakana || answered) return;
+        answered = true;
 
         const isCorrect = selected === currentKatakana.hiragana;
         const feedbackEl = document.getElementById('katakana-feedback');
@@ -152,12 +176,19 @@ function initKatakanaGame() {
             feedbackEl.style.color = '#c62828';
         }
 
+        speak(isCorrect ? 'せいかい！' : `おしい！${currentKatakana.katakana}は、これだよ。`);
+        document.querySelectorAll('.katakana-choice-btn').forEach(btn => {
+            if (btn.textContent === currentKatakana.hiragana) btn.classList.add('correct');
+        });
+
         const scoreEl = document.getElementById('katakana-score-display');
         scoreEl.textContent = `スコア: ${score}`;
 
         setTimeout(() => {
-            if (gameActive) setupNewRound();
-        }, 1500);
+            if (!gameActive) return;
+            setupNewRound();
+            if (isShown()) askQuestion();
+        }, 2500);
     }
 
     buildUI();
