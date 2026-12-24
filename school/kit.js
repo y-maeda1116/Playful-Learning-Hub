@@ -27,7 +27,7 @@
     /** 公開しているコース。ファイルは school/courses/<id>.js */
     const COURSES = [
         ...[3, 4, 5, 6].flatMap(grade => ['math', 'science', 'japanese', 'social', 'english'].map(subject => `${subject}-${grade}`)),
-        'math-7', 'math-8', 'math-9', 'science-7', 'japanese-7', 'social-7', 'english-7', 'science-8',
+        'math-7', 'math-8', 'math-9', 'science-7', 'japanese-7', 'social-7', 'english-7', 'science-8', 'social-8',
     ];
 
     // ---- 乱数 ----
@@ -181,6 +181,7 @@
         ['石', before => (/((ふっ|沸)とう|チョウ|カクセン|キ|カンラン)$/.test(before) ? 'せき' : 'いし')],
         ['鏡', before => (/けんび$/.test(before) ? 'きょう' : 'かがみ')],
         ['虫', before => (/(こん|よう|せい)$/.test(before) ? 'ちゅう' : 'むし')],
+        ['位', before => (/\d$/.test(before) ? 'い' : 'くらい')],
         ['人', () => 'ひと'], ['日', () => 'ひ'], ['年', () => 'とし'], ['時', () => 'とき'], ['回', () => 'まわ'], ['本', () => 'ほん'],
     ]);
     /** 前のことばを見て読みを決める */
