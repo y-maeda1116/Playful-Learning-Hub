@@ -757,12 +757,69 @@
             range(counts.length + 1).map(i => text(48 + i * w, 214, tidy(from + i * step), { 'font-size': 13 })), unit && text(384, 230, `(${unit})`, { 'font-size': 12 }));
     }
 
+    // ---- 高学年の理科 ----
+    /** ふりこ。length は cm、degrees はふれはば */
+    function pendulum(length, degrees, weight = '') {
+        const l = 30 + length * 1.5;
+        const at = d => [150 + l * Math.sin(rad(d)), 24 + l * Math.cos(rad(d))];
+        const [x, y] = at(degrees);
+        return svg(300, 220, 'ふりこ', rect(90, 10, 120, 12, { fill: '#a9743f' }), line(150, 24, 150, 24 + l + 14, { 'stroke-dasharray': '5 5', 'stroke-width': 1 }),
+            [0, -degrees].map(d => circle(...at(d), 13, { fill: 'none', stroke: '#b5c4d0', 'stroke-dasharray': '4 4' })),
+            line(150, 24, x, y), circle(x, y, 14, { fill: ORANGE }), weight && text(x, y + 5, weight, { 'font-size': 11 }));
+    }
+
+    /** 実験用てこ。[支点からの目もり, おもりの重さ(g)] を左右に。tilt は 1 で右が下がる */
+    function lever([leftAt, leftWeight], [rightAt, rightWeight]) {
+        const diff = rightAt * rightWeight - leftAt * leftWeight;
+        const tilt = Math.sign(diff) * 9;
+        const at = (n, drop = 0) => [180 + n * 25 * Math.cos(rad(tilt)), 60 + n * 25 * Math.sin(rad(tilt)) + drop];
+        const load = (n, w) => w > 0 && el('g', {}, line(...at(n), ...at(n, 34)), rect(at(n)[0] - 20, at(n)[1] + 34, 40, 26, { fill: GOLD }), text(at(n)[0], at(n)[1] + 52, `${w}g`, { 'font-size': 13 }));
+        return svg(360, 190, '実験用てこ', line(180, 60, 180, 172, { 'stroke-width': 6 }), rect(130, 170, 100, 12, { fill: INK }), line(...at(-6.3), ...at(6.3), { 'stroke-width': 8, stroke: '#a9743f' }),
+            range(13).map(i => i !== 6 && text(at(i - 6)[0], at(i - 6)[1] - 10, Math.abs(i - 6), { 'font-size': 12 })), circle(180, 60, 6, { fill: RED, stroke: 'none' }),
+            load(-leftAt, leftWeight), load(rightAt, rightWeight));
+    }
+
+    /** 地層。layers は上からの [名前, 色, もよう] の並び。もようは 'dots' | 'stones' | 'ash' | '' */
+    function strata(layers) {
+        const h = 44;
+        return svg(320, layers.length * h + 20, '地層の図', layers.map(([name, color, pattern], i) => {
+            const y = 10 + i * h;
+            const marks = { dots: 1.6, ash: 2.4, stones: 6 }[pattern];
+            return el('g', {}, path(`M10 ${y} Q90 ${y - 6} 170 ${y} T310 ${y} V${y + h} H10 Z`, { fill: color }),
+                marks && range(pattern === 'stones' ? 14 : 34).map(k => circle(24 + ((k * 61) % 280), y + 10 + ((k * 17) % (h - 18)), marks, { fill: pattern === 'ash' ? '#555' : '#fff', stroke: 'none', opacity: 0.75 })),
+                text(160, y + h / 2 + 6, name, { 'font-weight': 'bold', stroke: '#fff', 'stroke-width': 4, 'paint-order': 'stroke' }));
+        }));
+    }
+
+    /** 曲がって流れる川を上から見た図 */
+    const riverBend = (names = ['外側', '内側']) => svg(320, 200, '曲がって流れる川', rect(0, 0, 320, 200, { fill: '#e6efd0', stroke: 'none' }),
+        path('M10 40 C290 14 290 186 10 160', { stroke: '#8cc4ea', 'stroke-width': 40 }), path('M56 37 C274 22 274 178 20 160', { stroke: '#fff', 'stroke-width': 2, 'stroke-dasharray': '9 7' }),
+        text(272, 104, names[0], { 'font-weight': 'bold' }), text(130, 106, names[1], { 'font-weight': 'bold' }), arrow(16, 39, 52, 36));
+
+    /** 電磁石。turns はまき数、batteries は電池の数 */
+    function electromagnet(turns, batteries, clips) {
+        const n = Math.round(turns / 10);
+        return svg(360, 190, '電磁石', rect(60, 40, 220, 22, { fill: '#9aa7b1' }), range(n).map(i => path(`M${84 + i * (170 / n)} 34 q6 18 0 34`, { stroke: ORANGE, 'stroke-width': 4 })),
+            range(batteries).map(i => el('g', {}, rect(110 + i * 72, 142, 60, 26, { fill: GOLD }), text(140 + i * 72, 160, '−  +', { 'font-size': 13 }))),
+            path(`M84 68 L84 155 L110 155 M${98 + batteries * 72} 155 L262 155 L262 68`),
+            range(clips).map(i => el('ellipse', { cx: 294 + (i % 3) * 14, cy: 50 + Math.floor(i / 3) * 12, rx: 6, ry: 4, fill: 'none', stroke: BLUE, 'stroke-width': 2 })));
+    }
+
+    /** 花のつくり */
+    const flower = (names = ['めしべ', 'おしべ', '花びら', 'がく']) => svg(320, 220, '花のつくり',
+        path('M160 170 C70 150 50 80 90 50 C130 60 150 120 160 170 Z', { fill: '#ffd1dc' }), path('M160 170 C250 150 270 80 230 50 C190 60 170 120 160 170 Z', { fill: '#ffd1dc' }),
+        [128, 192].map(x => el('g', {}, line(160, 168, x, 82), el('ellipse', { cx: x, cy: 78, rx: 7, ry: 11, fill: GOLD, stroke: INK }))),
+        path('M152 168 Q160 136 156 66 H164 Q160 136 168 168 Z', { fill: '#a5d9b4' }), path('M120 168 Q160 196 200 168 L160 182 Z', { fill: GREEN }), line(160, 182, 160, 214, { stroke: GREEN, 'stroke-width': 6 }),
+        line(200, 78, 262, 24, { 'stroke-width': 1.3 }), line(74, 70, 50, 50, { 'stroke-width': 1.3 }), line(186, 172, 226, 190, { 'stroke-width': 1.3 }),
+        text(160, 54, names[0]), text(272, 20, names[1]), text(40, 42, names[2]), text(250, 198, names[3]));
+
     const SchoolFigures = {
         svg, text, line, rect, circle, path, poly, arrow, emoji, dots, plates, numberLine, fractionBars, strips, hissan, hissanDivision, tape, soroban,
         clock, scale, balance, round, ballsInBox, triangles, angle, gridRect, lShape, quads, linePairs, box, squares, coordinates, bars, lineGraph, table,
         shadow, moon, circuit, magnets, syringe, insect, plant, lens, rubberCar, arm, sky, orion, starPath, boiling, heating,
         MAP_SYMBOLS, mapSymbol, compass, townMap, PREFECTURES, japan,
         labelled, parallelogram, triangleArea, trapezoid, rhombus, polygon, pie, bands, prism, symmetric, plot, dotPlot, histogram,
+        pendulum, lever, strata, riverBend, electromagnet, flower,
     };
     if (typeof window !== 'undefined') window.SchoolFigures = SchoolFigures;
     if (isNode) module.exports = SchoolFigures;
