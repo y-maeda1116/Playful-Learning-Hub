@@ -6,6 +6,7 @@
  * - {海|うみ}  … ふりがなを自分で決める
  * - {海|-}     … ふりがなを付けない（読みを答える問題で使う）
  * - [3/5]      … 分数を縦に並べて見せる
+ * - √12        … 数字の上まで線をのばした根号で見せる
  * - **ことば** … 太字
  * - それ以外の漢字は FURIGANA（school/furigana.js）の読みを、習っていない字にだけ付ける
  */
@@ -24,7 +25,10 @@
         { id: 'english', emoji: '🔤', label: () => '英語' },
     ];
     /** 公開しているコース。ファイルは school/courses/<id>.js */
-    const COURSES = [3, 4, 5, 6].flatMap(grade => ['math', 'science', 'japanese', 'social', 'english'].map(subject => `${subject}-${grade}`));
+    const COURSES = [
+        ...[3, 4, 5, 6].flatMap(grade => ['math', 'science', 'japanese', 'social', 'english'].map(subject => `${subject}-${grade}`)),
+        'math-7',
+    ];
 
     // ---- 乱数 ----
     const R = {
@@ -70,6 +74,19 @@
         const wrongs = [...mistakes, ...near].filter(([a, b]) => a > 0 && b > 0).map(([a, b]) => frac(a, b));
         return choice(text, answer, [...new Set(wrongs)].filter(w => w !== answer).slice(0, 3), why, fig);
     };
+
+    // ---- 正負の数と文字式 ----
+    /** 負の数を「−3」の形で書く */
+    const signed = value => (value < 0 ? `−${-value}` : String(value));
+    /** 式の中に入れる数。負の数だけ、かっこを付ける */
+    const paren = value => (value < 0 ? `(${signed(value)})` : String(value));
+    /** 文字式。terms は [係数, 文字] の並び。例: [[3, 'x'], [-1, 'y'], [5, '']] は 3x−y+5 */
+    const poly = terms => terms.filter(([n]) => n !== 0).map(([n, letter], i) => {
+        const size = Math.abs(n) === 1 && letter ? '' : Math.abs(n);
+        return `${n < 0 ? '−' : i ? '+' : ''}${size}${letter}`;
+    }).join('') || '0';
+    /** ほかの答えと重ならない、まちがいの候補を 3 つまで選ぶ */
+    const others = (answer, candidates) => [...new Set(candidates.map(String))].filter(c => c !== String(answer)).slice(0, 3);
 
     /** 読む文章（passage）を、問題の上に付ける */
     const withPassage = (passage, questions) => questions.map(q => ({ ...q, passage }));
@@ -140,7 +157,7 @@
     const state = { grade: 7, all: false };
     /** ふりがなの付け方を決める。grade: 今の学年、all: 習った字にも付けるか */
     const setReader = options => Object.assign(state, options);
-    const needsRuby = word => [...word].some(c => HAN.test(c) && (state.all || kanjiGrade(c) >= state.grade));
+    const needsRuby = word => [...word].some(c => HAN.test(c) && (state.all || kanjiGrade(c) >= Math.min(state.grade, 7)));
 
     const DAYS = ['', 'いちにち', 'ふつか', 'みっか', 'よっか', 'いつか', 'むいか', 'なのか', 'ようか', 'ここのか', 'とおか'];
     /** 数につけることばの読み。前の数の最後の数字で変わるものは関数にする */
@@ -158,7 +175,7 @@
         ['数', before => (/(わる|ける|れる)$/.test(before) ? 'すう' : 'かず')],
         ['月', before => (/か$/.test(before) ? 'げつ' : 'つき')],
         ['体', before => (/えき$/.test(before) ? 'たい' : 'からだ')],
-        ['形', before => (/ひし$/.test(before) ? 'がた' : 'かたち')],
+        ['形', before => (/(ひし|おうぎ)$/.test(before) ? 'がた' : 'かたち')],
         ['箱', before => (/げた$/.test(before) ? 'ばこ' : 'はこ')],
         ['骨', before => (/(がい|ろっ)$/.test(before) ? 'こつ' : 'ほね')],
         ['石', before => (/ふっとう$/.test(before) ? 'せき' : 'いし')],
@@ -203,7 +220,7 @@
     /** 記号つきの文章を、意味のあるかたまりに分ける */
     function parse(text) {
         const tokens = [];
-        const pattern = /\{([^|{}]+)\|([^{}]+)\}|\[([^[\]/]+)\/([^[\]/]+)\]|(\*\*)|(\n)/g;
+        const pattern = /\{([^|{}]+)\|([^{}]+)\}|\[([^[\]/]+)\/([^[\]/]+)\]|(\*\*)|(\n)|√(\d+)/g;
         let bold = false;
         let last = 0;
         const plain = s => { if (s) splitReadings(s).forEach(p => tokens.push({ ...p, bold })); };
@@ -212,6 +229,7 @@
             if (m[1]) tokens.push(m[2] === '-' ? { text: m[1], secret: true, bold } : { text: m[1], ruby: m[2], bold });
             else if (m[3]) tokens.push({ top: m[3], bottom: m[4], bold });
             else if (m[5]) bold = !bold;
+            else if (m[7]) tokens.push({ text: `√${m[7]}`, root: true, bold });
             else tokens.push({ br: true });
             last = m.index + m[0].length;
         }
@@ -232,10 +250,15 @@
                 node.setAttribute('role', 'img');
                 node.setAttribute('aria-label', `${token.bottom}分の${token.top}`);
                 [token.top, token.bottom].forEach(value => {
-                    const part = document.createElement('span');
-                    part.textContent = value;
-                    node.appendChild(part);
+                    node.appendChild(fill(document.createElement('span'), value));
                 });
+            } else if (token.root) {
+                node = document.createElement('span');
+                node.className = 'root';
+                const body = document.createElement('span');
+                body.className = 'root-body';
+                body.textContent = token.text.slice(1);
+                node.append('√', body);
             } else if (token.ruby && needsRuby(token.text)) {
                 node = document.createElement('ruby');
                 node.append(token.text);
@@ -260,7 +283,10 @@
     /** 読み上げ用の文章 */
     const speechText = text => parse(String(text))
         .map(t => (t.br ? '。' : t.top ? `${t.bottom}ぶんの${t.top}` : t.secret ? 'この漢字' : t.ruby || t.text)).join('')
-        .replace(/×/g, 'かける').replace(/÷/g, 'わる').replace(/[−-](?=\s*[\d□])/g, 'ひく')
+        .replace(/(^|[(=、。×÷+])−(?=[\da-z√(])/g, '$1マイナス')
+        .replace(/×/g, 'かける').replace(/÷/g, 'わる')
+        .replace(/²/g, 'の2じょう').replace(/³/g, 'の3じょう').replace(/√/g, 'ルート')
+        .replace(/[−-](?=\s*[\d□])|−(?=[a-z(ル])/g, 'ひく')
         .replace(/＋|\+/g, 'たす').replace(/=/g, 'は').replace(/□/g, 'しかく').replace(/→/g, '、');
 
     // ---- コースの登録 ----
@@ -269,7 +295,7 @@
     const getCourse = id => registered.get(id);
 
     const SchoolKit = {
-        GRADES, SUBJECTS, COURSES, R, round, choice, number, numbers, order, gcd, frac, fraction, withPassage, say, listen, kanjiUnit, wordQuestions, makeQuestion, createDealer,
+        GRADES, SUBJECTS, COURSES, R, round, choice, number, numbers, order, gcd, frac, fraction, signed, paren, poly, others, withPassage, say, listen, kanjiUnit, wordQuestions, makeQuestion, createDealer,
         setReader, splitReadings, parse, fill, plainText, speechText, register, getCourse,
     };
     if (typeof window !== 'undefined') window.SchoolKit = SchoolKit;

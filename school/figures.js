@@ -814,7 +814,7 @@
         text(160, 54, names[0]), text(272, 20, names[1]), text(40, 42, names[2]), text(250, 198, names[3]));
 
     const SchoolFigures = {
-        svg, text, line, rect, circle, path, poly, arrow, emoji, dots, plates, numberLine, fractionBars, strips, hissan, hissanDivision, tape, soroban,
+        el, svg, text, line, rect, circle, path, poly, polar, arrow, emoji, dots, plates, numberLine, fractionBars, strips, hissan, hissanDivision, tape, soroban,
         clock, scale, balance, round, ballsInBox, triangles, angle, gridRect, lShape, quads, linePairs, box, squares, coordinates, bars, lineGraph, table,
         shadow, moon, circuit, magnets, syringe, insect, plant, lens, rubberCar, arm, sky, orion, starPath, boiling, heating,
         MAP_SYMBOLS, mapSymbol, compass, townMap, PREFECTURES, japan,

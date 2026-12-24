@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const Kit = require('./kit.js');
-const Figures = require('./figures.js');
+const Figures = require('./figures-junior.js');
 const { KANJI_BY_GRADE, kanjiGrade } = require('./kanji-grades.js');
 const { initSchool, STORAGE_KEY } = require('./school.js');
 
@@ -12,6 +12,7 @@ const courses = [
     require('./courses/social-4.js'), require('./courses/english-4.js'),
     require('./courses/math-5.js'), require('./courses/science-5.js'), require('./courses/japanese-5.js'), require('./courses/social-5.js'), require('./courses/english-5.js'),
     require('./courses/math-6.js'), require('./courses/science-6.js'), require('./courses/japanese-6.js'), require('./courses/social-6.js'), require('./courses/english-6.js'),
+    require('./courses/math-7.js'),
 ];
 const units = courses.flatMap(course => course.units.map(unit => ({ name: `${course.id}/${unit.id}`, course, unit })));
 const HAN = /\p{Script=Han}/u;
@@ -35,9 +36,10 @@ function checkQuestion(q, name) {
         expect(q.items.length, q.text).toBeGreaterThan(2);
         expect(new Set(q.items).size, `${q.text} ${q.items}`).toBe(q.items.length);
     } else {
+        // 画面のキーで打てる数（小数は第三位まで。マイナスのキーは中学から）
+        const typeable = Number(name.split('/')[0].split('-')[1]) >= 7 ? /^-?\d+\.?\d{0,3}$/ : /^\d+\.?\d{0,3}$/;
         q.fields.forEach(field => {
-            // 画面のキーで打てる数（0 以上で、小数は第三位まで）
-            expect(String(field.answer), `${name}: ${q.text}`).toMatch(/^\d+$|^\d+\.\d{1,3}$/);
+            expect(String(field.answer), `${name}: ${q.text}`).toMatch(typeable);
         });
     }
     if (q.fig) expect(q.fig(Figures), q.text).toBeInstanceOf(Element);
@@ -125,19 +127,20 @@ describe('算数の答えを、問題文から計算しなおす', () => {
     const math = units.filter(u => u.course.id.startsWith('math-'));
     /** 「12×3+4」のような式だけを計算する */
     const calculate = expression => {
-        const code = expression.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-');
+        const code = expression.replace(/(\d+|\([^()]*\))([²³])/g, (_, base, power) => `(${base}**${power === '²' ? 2 : 3})`)
+            .replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-');
         expect(code).toMatch(/^[\d\s.+\-*/()]+$/);
         return Kit.round(Function(`return (${code})`)());
     };
     const all = math.flatMap(({ unit, name }) => [...lessonQuestions(unit), ...unit.questions.flatMap(source => samples(source, 200))].map(q => ({ q, name })));
     /** □ のまわりの式を取り出す */
-    const equation = text => text.split('\n').map(line => line.replace(/（.*?）/g, '').trim()).find(line => /^[\d.+−×÷()□\s=]+$/.test(line) && line.includes('=') && line.split('□').length === 2);
+    const equation = text => text.split('\n').map(line => line.replace(/（.*?）/g, '').trim()).find(line => /^[\d.+−×÷()²³□\s=]+$/.test(line) && line.includes('=') && line.split('□').length === 2);
 
     test('「式 = □」と「□ をふくむ式」は、答えを入れると正しい', () => {
         const found = all.filter(({ q }) => q.type === 'number' && q.fields.length === 1 && equation(q.text));
         expect(found.length).toBeGreaterThan(3000);
         found.forEach(({ q, name }) => {
-            const [left, right] = equation(q.text).replace('□', String(q.fields[0].answer)).split('=');
+            const [left, right] = equation(q.text).replace('□', `(${q.fields[0].answer})`).split('=');
             expect(calculate(left), `${name}: ${q.text} → ${q.fields[0].answer}`).toBeCloseTo(calculate(right), 6);
         });
     });
@@ -177,6 +180,78 @@ describe('算数の答えを、問題文から計算しなおす', () => {
         const found = all.filter(({ q }) => q.type === 'order' && /^小さい じゅん/.test(q.text) && q.items.every(i => !Number.isNaN(value(i))));
         expect(found.length).toBeGreaterThan(300);
         found.forEach(({ q }) => q.items.slice(1).forEach((item, i) => expect(value(item), q.items.join(' ')).toBeGreaterThan(value(q.items[i]))));
+    });
+});
+
+/**
+ * 文字式の値を求める。×を省いたかけ算（2ab や 3(x+1)）は、÷ より先に計算する（6xy÷2x は 6xy÷(2x)）
+ * 使えるもの: 数、1 文字の変数、+ − × ÷、² ³、√、かっこ、分数の [a/b]
+ */
+function evaluate(expression, values) {
+    const source = expression.replace(/\s/g, '').replace(/\[([^/[\]]+)\/([^/[\]]+)\]/g, '(($1)÷($2))');
+    let at = 0;
+    const eat = c => source[at] === c && ++at > 0;
+    const atom = () => {
+        if (eat('(')) { const v = sum(); if (!eat(')')) throw new Error(`かっこが閉じていない: ${expression}`); return v; }
+        if (eat('√')) return Math.sqrt(source[at] === '(' ? atom() : digits());
+        if (/[a-z]/.test(source[at] || '')) {
+            const v = values[source[at++]];
+            if (v === undefined) throw new Error(`知らない文字: ${expression}`);
+            return v;
+        }
+        return digits();
+    };
+    const digits = () => {
+        const found = source.slice(at).match(/^\d[\d.]*/);
+        if (!found) throw new Error(`読めない式: ${expression} の ${at} 文字目`);
+        at += found[0].length;
+        return Number(found[0]);
+    };
+    const power = () => { const v = atom(); if (eat('²')) return v ** 2; return eat('³') ? v ** 3 : v; };
+    const joined = () => { let v = power(); while (/[\da-z(√]/.test(source[at] || '')) v *= power(); return v; };
+    const signedTerm = () => { if (eat('−')) return -signedTerm(); eat('+'); return joined(); };
+    const product = () => { let v = signedTerm(); for (;;) { if (eat('×')) v *= signedTerm(); else if (eat('÷')) v /= signedTerm(); else return v; } };
+    function sum() { let v = product(); for (;;) { if (eat('+')) v += product(); else if (eat('−')) v -= product(); else return v; } }
+    const result = sum();
+    if (at !== source.length) throw new Error(`読めない式: ${expression} の ${at} 文字目`);
+    return result;
+}
+
+describe('中学数学の答えを、代入してたしかめる', () => {
+    const all = units.filter(u => /^math-[789]$/.test(u.course.id))
+        .flatMap(({ unit, name }) => [...lessonQuestions(unit), ...unit.questions.flatMap(source => samples(source, 120))].map(q => ({ q, name })));
+    const VALUES = [{ x: 1.7, y: -2.3, a: 0.9, b: 3.1 }, { x: -4.2, y: 1.3, a: 2.6, b: -0.7 }, { x: 5.3, y: 2.9, a: -1.4, b: 1.9 }];
+    const same = (left, right) => VALUES.every(v => Math.abs(evaluate(left, v) - evaluate(right, v)) < 1e-6 * Math.max(1, Math.abs(evaluate(left, v))));
+
+    test('式の値を求める道具が正しい', () => {
+        expect(evaluate('6xy÷2x', { x: 5, y: 7 })).toBe(21);
+        expect(evaluate('−x²+(−x)²−[x+1/2]', { x: 3 })).toBe(-2);
+        expect(evaluate('2√3×√3−(−1)', {})).toBeCloseTo(7, 9);
+        expect(() => evaluate('2x+', { x: 1 })).toThrow();
+    });
+
+    test('「式 を計算・展開・因数分解すると？」は、答えだけがもとの式と等しい', () => {
+        const found = all.map(({ q, name }) => ({ q, name, match: q.text.match(/^(.+) を(計算|展開|因数分解)すると？$/) })).filter(({ q, match }) => q.type === 'choice' && match);
+        expect(found.length).toBeGreaterThan(700);
+        found.forEach(({ q, name, match }) => {
+            expect(same(match[1], q.answer), `${name}: ${q.text} → ${q.answer}`).toBe(true);
+            // 因数分解では、値は同じでも分け方が足りないものを、まちがいの候補にすることがある
+            if (match[2] !== '因数分解') q.wrongs.forEach(w => expect(same(match[1], w), `${name}: ${q.text} の候補 ${w} も正しい`).toBe(false));
+        });
+    });
+
+    test('方程式の答えは、代入すると等しくなる', () => {
+        const found = all.map(({ q, name }) => ({ q, name, match: q.text.match(/^([^ぁ-ん]+=[^ぁ-ん]+)\sを解くと？$/) })).filter(({ q, match }) => q.type === 'number' && match);
+        expect(found.length).toBeGreaterThan(700);
+        found.forEach(({ q, name, match }) => {
+            const letters = q.fields.map(f => (f.before.match(/([a-z])=$/) || [])[1]);
+            // 「x=」が 2 つあるときは解が 2 つ。文字がちがうときは連立方程式
+            const sets = new Set(letters).size === letters.length ? [Object.fromEntries(q.fields.map((f, i) => [letters[i] || 'x', f.answer]))] : q.fields.map(f => ({ x: f.answer }));
+            sets.forEach(values => match[1].split('\n').forEach(line => {
+                const [left, ...rest] = line.split('=');
+                rest.forEach(right => expect(evaluate(left, values), `${name}: ${line} に ${JSON.stringify(values)}`).toBeCloseTo(evaluate(right, values), 6));
+            }));
+        });
     });
 });
 
@@ -266,6 +341,10 @@ describe('ふりがな', () => {
         expect(p.querySelector('b')).toBeNull();
         expect(p.textContent).toContain('<b>');
         expect(Kit.speechText('[1/2]×3 = □')).toBe('2ぶんの1かける3 は しかく');
+        // 根号の横線は、数字の上だけに付ける
+        const root = Kit.fill(document.createElement('p'), '2√15+[√3/3]');
+        expect([...root.querySelectorAll('.root-body')].map(b => b.textContent)).toEqual(['15', '3']);
+        expect(Kit.speechText('−3x²−(−5)×√2')).toBe('マイナス3xの2じょうひく(マイナス5)かけるルート2');
     });
 });
 
@@ -371,6 +450,27 @@ describe('initSchool', () => {
         expect([first.value, second.value]).toEqual(['3', '1']);
         second.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
         expect(root.querySelector('.school-feedback').textContent).toContain('せいかい');
+    });
+
+    test('中学のコースでは、マイナスのキーで負の数を入力できる', async () => {
+        Kit.register({ id: 'math-7', boss: '👑 ボス', units: [{ ...unit, questions: [Kit.number('3−8 = □', -5, '', 'りゆう')] }] });
+        await open('#math-7/u');
+        byText('.school-step', 'れんしゅう').click();
+        const input = root.querySelector('.school-input');
+        byText('.school-key', '±').click();
+        byText('.school-ok', 'こたえる').click();
+        // 符号だけでは、まだ答えたことにならない
+        expect(root.querySelector('.school-feedback').textContent).toBe('');
+        byText('.school-key', '5').click();
+        expect(input.value).toBe('−5');
+        input.dispatchEvent(new KeyboardEvent('keydown', { key: '-', bubbles: true }));
+        expect(input.value).toBe('5');
+        input.dispatchEvent(new KeyboardEvent('keydown', { key: '-', bubbles: true }));
+        input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+        expect(root.querySelector('.school-feedback').textContent).toContain('せいかい');
+        await open('#math-3/u');
+        byText('.school-step', 'れんしゅう').click();
+        expect(byText('.school-key', '±')).toBeFalsy();
     });
 
     test('ならべる問題は、まちがえると選びなおせる', async () => {

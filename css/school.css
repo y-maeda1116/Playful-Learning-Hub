@@ -104,6 +104,8 @@
 .fig-table th,
 .fig-table td { padding: 0.45rem 0.7rem; border: 2px solid #8fb3d1; line-height: 1.7; white-space: nowrap; }
 .fig-table th { background: #e8f2fb; }
+.fig-steps { margin: 0 auto; border-collapse: collapse; font-size: 1.15rem; line-height: 2; }
+.fig-steps td { padding: 0.1rem 0.6rem; text-align: left; }
 .frac-stack {
     display: inline-flex;
     flex-direction: column;
@@ -113,7 +115,11 @@
     line-height: 1.25;
     text-align: center;
 }
-.frac-stack span:first-child { border-bottom: 2px solid currentcolor; padding: 0 0.2em; }
+.frac-stack > span:first-child { border-bottom: 2px solid currentcolor; padding: 0 0.2em; }
+
+/* 根号。√ の横線を、数字の上までのばす */
+.root { white-space: nowrap; }
+.root .root-body { border-top: 0.09em solid currentcolor; padding: 0 0.08em; }
 
 /* 答え方 */
 .school-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 0.7rem; margin: 1rem auto; max-width: 560px; }
@@ -152,6 +158,8 @@
 .school-input.active { border-color: #d9730d; }
 .school-keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; max-width: 280px; margin: 1rem auto; }
 .school-keypad[hidden] { display: none; }
+.school-keypad.wide { grid-template-columns: repeat(4, 1fr); max-width: 330px; }
+.school-keypad.wide .school-ok { grid-column: span 2; }
 .school-key { min-height: 50px; border: 2px solid #8fb3d1; border-radius: 12px; background: #f7fbff; color: #24445e; font: inherit; font-size: 1.4rem; cursor: pointer; }
 .school-key:active { background: #cfe3f4; }
 .school-ok { grid-column: 1 / -1; margin: 0; }
