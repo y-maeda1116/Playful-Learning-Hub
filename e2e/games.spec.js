@@ -195,3 +195,17 @@ test('せいぶつクイズ: くらしの問題に答えると理由が出て、
   await expect(game.locator('#biology-next-btn')).toBeHidden();
   expect(pageErrors).toEqual([]);
 });
+
+test('学習きろく: ひらがなの回答が残り、開き直しても表示される', async ({ page, pageErrors }) => {
+  await page.goto('/ages-3-4.html');
+  await page.locator('#hiragana-game-btn').click();
+  const game = page.locator('#hiragana-game-container');
+  await game.locator('.start-button').click();
+  const char = (await game.locator('.character-display').textContent())?.trim();
+  await game.locator(`.choice-button[data-character-id="${char}"]`).click();
+  await page.reload();
+  await expect(page.locator('.game-progress-item[data-game-id="hiragana-learning"]')).toContainText('せいかい 1/1');
+  await page.locator('#hiragana-game-btn').click();
+  await expect(page.locator('#progress-summary-container')).toContainText('1回');
+  expect(pageErrors).toEqual([]);
+});

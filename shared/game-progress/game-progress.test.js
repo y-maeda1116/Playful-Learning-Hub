@@ -275,7 +275,9 @@ describe('GameProgress', () => {
 describe('年齢ページへの組み込み', () => {
     const root = path.resolve(__dirname, '../..');
     const pages = {
-        'ages-5-6.html': ['clock-game'],
+        'ages-1-2.html': ['quiz'],
+        'ages-3-4.html': ['classification-game', 'hiragana-learning'],
+        'ages-5-6.html': ['hiragana-learning', 'clock-game', 'biology-quiz'],
         'ages-7-8.html': ['math-battle', 'multiplication-battle', 'kanji-puzzle'],
         'ages-9-10.html': ['multiplication-battle', 'kanji-puzzle'],
         'ages-11-12.html': ['kanji-puzzle'],

@@ -22,6 +22,10 @@
         'multiplication-battle': '九九バトル',
         'kanji-puzzle': '漢字パズル',
         'clock-game': '時計ゲーム',
+        'quiz': 'なきごえクイズ',
+        'classification-game': 'なかまさがし',
+        'biology-quiz': 'せいぶつクイズ',
+        'hiragana-learning': 'ひらがな・カタカナ',
     };
 
     const isCount = (value) => Number.isInteger(value) && value >= 0;
