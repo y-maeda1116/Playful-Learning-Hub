@@ -580,10 +580,63 @@
             path('M58 26 L58 162 L202 162 L202 26', { 'stroke-width': 4 }), t > 0 && [arrow(84, 148, 84, 62, '#fff'), arrow(176, 62, 176, 148, '#fff'), arrow(100, 52, 160, 52, '#fff')], text(84, 206, '🔥', { 'font-size': 34 }));
     }
 
+    // ---- 地図 ----
+    /** 地図記号。今の地形図の記号を、線だけで かき直したもの */
+    const MAP_SYMBOLS = {
+        学校: () => text(60, 78, '文', { 'font-size': 54 }),
+        高等学校: () => [circle(60, 60, 40, { fill: 'none', 'stroke-width': 4 }), text(60, 76, '文', { 'font-size': 44 })],
+        市役所: () => [circle(60, 60, 36, { fill: 'none', 'stroke-width': 5 }), circle(60, 60, 20, { fill: 'none', 'stroke-width': 5 })],
+        交番: () => path('M34 34 L86 86 M86 34 L34 86', { 'stroke-width': 6 }),
+        けいさつ署: () => [circle(60, 60, 40, { fill: 'none', 'stroke-width': 4 }), path('M36 36 L84 84 M84 36 L36 84', { 'stroke-width': 5 })],
+        消防署: () => path('M60 98 L60 58 M32 24 Q32 58 60 58 Q88 58 88 24', { 'stroke-width': 6 }),
+        ゆうびん局: () => [circle(60, 60, 40, { fill: 'none', 'stroke-width': 4 }), path('M40 42 L80 42 M40 56 L80 56 M60 56 L60 84', { 'stroke-width': 5 })],
+        病院: () => [path('M28 28 L92 28 L92 70 L60 96 L28 70 Z', { 'stroke-width': 4 }), path('M60 38 L60 74 M42 56 L78 56', { 'stroke-width': 6 })],
+        神社: () => path('M24 34 L96 34 M32 52 L88 52 M42 34 L42 96 M78 34 L78 96', { 'stroke-width': 5 }),
+        寺: () => path('M60 28 L60 92 M28 60 L92 60 M60 28 L28 28 M28 60 L28 92 M60 92 L92 92 M92 60 L92 28', { 'stroke-width': 6 }),
+        図書館: () => path('M60 40 Q42 26 22 34 L22 84 Q42 76 60 90 Q78 76 98 84 L98 34 Q78 26 60 40 L60 90', { 'stroke-width': 4 }),
+        田: () => path('M50 40 L50 80 M70 40 L70 80', { 'stroke-width': 5 }),
+        畑: () => path('M40 40 Q44 66 60 80 Q76 66 80 40', { 'stroke-width': 5 }),
+        茶畑: () => [[60, 40], [40, 76], [80, 76]].map(([x, y]) => circle(x, y, 8, { fill: INK, stroke: 'none' })),
+        果樹園: () => [circle(60, 66, 26, { fill: 'none', 'stroke-width': 5 }), path('M60 40 L60 24', { 'stroke-width': 5 })],
+        温せん: () => [path('M30 66 Q28 92 60 92 Q92 92 90 66', { 'stroke-width': 5 }), [42, 60, 78].map(x => path(`M${x} 74 Q${x - 8} 62 ${x} 50 Q${x + 8} 38 ${x} 26`, { 'stroke-width': 4 }))],
+    };
+    const mapSymbol = name => svg(120, 120, '地図記号', rect(2, 2, 116, 116, { fill: '#fff', stroke: '#b8c9d9' }), MAP_SYMBOLS[name]());
+
+    /** 方位じしん。names は [北, 東, 南, 西] */
+    const compass = (names = ['北', '東', '南', '西']) => svg(200, 200, '方位の図', circle(100, 100, 62, { fill: '#fff' }),
+        poly([[100, 44], [112, 100], [88, 100]], { fill: RED, stroke: 'none' }), poly([[100, 156], [112, 100], [88, 100]], { fill: '#9fb3c4', stroke: 'none' }),
+        [[100, 28], [182, 106], [100, 184], [18, 106]].map(([x, y], i) => text(x, y, names[i], { 'font-size': 20, 'font-weight': 'bold' })));
+
+    /** 3×3 の町の地図（上が北）。places は 左上から じゅんに 9 か所の絵文字 */
+    const townMap = places => svg(300, 330, '町の地図（上が北）', range(9).map(i => {
+        const x = 15 + (i % 3) * 90; const y = 45 + Math.floor(i / 3) * 90;
+        return el('g', {}, rect(x, y, 90, 90, { fill: i % 2 ? '#eef7e6' : '#f7f3e6', stroke: '#b8c9a8' }), text(x + 45, y + 60, places[i], { 'font-size': 40 }));
+    }), arrow(150, 38, 150, 10), text(172, 28, '北', { 'font-weight': 'bold' }));
+
+    /** 都道府県を同じ大きさの四角で表した地図。[名前, 地方, 横, たて] */
+    const PREFECTURES = [
+        ['北海道', '北海道', 13, 0], ['青森県', '東北', 12, 2], ['秋田県', '東北', 11, 3], ['岩手県', '東北', 12, 3], ['山形県', '東北', 11, 4], ['宮城県', '東北', 12, 4], ['福島県', '東北', 12, 5],
+        ['茨城県', '関東', 13, 6], ['栃木県', '関東', 12, 6], ['群馬県', '関東', 11, 6], ['埼玉県', '関東', 11, 7], ['東京都', '関東', 12, 7], ['千葉県', '関東', 13, 7], ['神奈川県', '関東', 12, 8],
+        ['新潟県', '中部', 11, 5], ['富山県', '中部', 10, 5], ['石川県', '中部', 9, 5], ['福井県', '中部', 8, 6], ['岐阜県', '中部', 9, 6], ['長野県', '中部', 10, 6], ['山梨県', '中部', 10, 7], ['愛知県', '中部', 9, 7], ['静岡県', '中部', 10, 8],
+        ['三重県', '近畿', 8, 8], ['滋賀県', '近畿', 8, 7], ['京都府', '近畿', 7, 7], ['兵庫県', '近畿', 6, 7], ['大阪府', '近畿', 6, 8], ['奈良県', '近畿', 7, 8], ['和歌山県', '近畿', 7, 9],
+        ['鳥取県', '中国', 5, 7], ['島根県', '中国', 4, 7], ['岡山県', '中国', 5, 8], ['広島県', '中国', 4, 8], ['山口県', '中国', 3, 8],
+        ['香川県', '四国', 5, 10], ['愛媛県', '四国', 4, 10], ['徳島県', '四国', 5, 11], ['高知県', '四国', 4, 11],
+        ['福岡県', '九州', 1, 9], ['佐賀県', '九州', 0, 9], ['大分県', '九州', 2, 9], ['長崎県', '九州', 0, 10], ['熊本県', '九州', 1, 10], ['宮崎県', '九州', 2, 10], ['鹿児島県', '九州', 1, 11], ['沖縄県', '九州', 0, 13],
+    ];
+    const REGION_COLORS = { 北海道: '#cfe3f5', 東北: '#d5edd8', 関東: '#fde2b8', 中部: '#f6d3d3', 近畿: '#e3d6f2', 中国: '#fdf0b5', 四国: '#cdeeea', 九州: '#f8d7e8' };
+    /** marked に入れた都道府県だけを こくぬる。names なら 頭の 2 文字まで書く */
+    const label = name => (name === '北海道' ? name : name.slice(0, -1));
+    const japan = (marked = [], names = false) => svg(452, 452, '日本の都道府県の かんたんな地図', PREFECTURES.map(([name, region, x, y]) => {
+        const hit = marked.includes(name);
+        return el('g', {}, rect(4 + x * 32, 4 + y * 32, 30, 30, { rx: 5, fill: hit ? RED : REGION_COLORS[region], stroke: hit ? INK : '#8fa3b5', 'stroke-width': hit ? 2.5 : 1 }),
+            names && text(19 + x * 32, 23 + y * 32, label(name), { 'font-size': label(name).length > 2 ? 9.5 : 12, fill: hit ? '#fff' : INK }));
+    }));
+
     const SchoolFigures = {
         svg, text, line, rect, circle, path, poly, arrow, emoji, dots, plates, numberLine, fractionBars, strips, hissan, hissanDivision, tape, soroban,
         clock, scale, balance, round, ballsInBox, triangles, angle, gridRect, lShape, quads, linePairs, box, squares, coordinates, bars, lineGraph, table,
         shadow, moon, circuit, magnets, syringe, insect, plant, lens, rubberCar, arm, sky, orion, starPath, boiling, heating,
+        MAP_SYMBOLS, mapSymbol, compass, townMap, PREFECTURES, japan,
     };
     if (typeof window !== 'undefined') window.SchoolFigures = SchoolFigures;
     if (isNode) module.exports = SchoolFigures;
