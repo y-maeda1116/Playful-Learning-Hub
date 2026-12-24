@@ -55,3 +55,17 @@ test('がっこうコース: バトルに勝つと星が付き、開き直して
   await expect(page.locator('a[href="#science-3/denki"] .school-stars')).toHaveText('★★★');
   expect(pageErrors).toEqual([]);
 });
+
+test('がっこうコース: 中学の数学では、マイナスのキーで負の数を答えられる', async ({ page, pageErrors }) => {
+  await page.goto('/school.html');
+  await page.locator('.level-btn[data-grade="7"]').click();
+  await page.locator('a[href="#math-7"]').click();
+  await page.locator('a[href="#math-7/kagen"]').click();
+  await expect(page.locator('.school-lab-text')).toContainText('2+(−3)=−1');
+  await page.locator('.school-next').click();
+  // (−6)+(−5)
+  for (const key of ['マイナスを付ける、はずす', '1', '1']) await page.locator('.school-keypad').getByRole('button', { name: key, exact: true }).click();
+  await page.locator('.school-ok').click();
+  await expect(page.locator('.school-feedback')).toContainText('せいかい');
+  expect(pageErrors).toEqual([]);
+});

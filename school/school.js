@@ -201,7 +201,7 @@
             const answerText = () => {
                 if (q.type === 'choice') return q.answer;
                 if (q.type === 'order') return q.items.join(' → ');
-                return q.fields.map(f => `${f.before}${f.answer}${f.after}`).join('');
+                return q.fields.map(f => `${f.before}${Kit.signed(f.answer)}${f.after}`).join('');
             };
             /** @returns {boolean} この問題が終わったら true */
             function submit(ok, markWrong) {
@@ -281,6 +281,8 @@
 
             function buildNumber() {
                 let active = 0;
+                // 中学では負の数も答えになるので、マイナスのキーをいつも出しておく
+                const withSign = save.grade >= 7;
                 const inputs = q.fields.map((field, i) => {
                     const input = document.createElement('input');
                     input.className = 'school-input';
@@ -299,11 +301,13 @@
                     if (finished) return;
                     const input = inputs[active];
                     if (key === '⌫') input.value = input.value.slice(0, -1);
+                    else if (key === '±') input.value = input.value.startsWith('−') ? input.value.slice(1) : `−${input.value}`;
                     else if (key === '.' && (input.value === '' || input.value.includes('.'))) return;
                     else if (input.value.length < 16) input.value += key;
                 }
                 function onKey(event) {
                     if (/^[0-9.]$/.test(event.key)) type(event.key);
+                    else if (event.key === '-' && withSign) type('±');
                     else if (event.key === 'Backspace') type('⌫');
                     else if (event.key === 'Enter') check();
                     else return;
@@ -311,12 +315,12 @@
                 }
                 function check() {
                     if (finished) return;
-                    const empty = inputs.findIndex(input => input.value === '');
+                    const empty = inputs.findIndex(input => /^−?$/.test(input.value));
                     if (empty >= 0) {
                         inputs[empty].focus();
                         return;
                     }
-                    const ok = inputs.every((input, i) => Number(input.value) === q.fields[i].answer);
+                    const ok = inputs.every((input, i) => Number(input.value.replace('−', '-')) === q.fields[i].answer);
                     if (submit(ok, () => {})) {
                         pad.hidden = true;
                     } else {
@@ -325,9 +329,10 @@
                     }
                 }
                 const row = h('div', 'school-fields', q.fields.map((field, i) => [field.before, inputs[i], field.after]).flat());
-                const pad = h('div', 'school-keypad', ['7', '8', '9', '4', '5', '6', '1', '2', '3', '0', '.', '⌫'].map(key => {
+                const pad = h('div', withSign ? 'school-keypad wide' : 'school-keypad', (withSign ? '789⌫456±123.0' : '7894561230.⌫').split('').map(key => {
                     const node = button('school-key', key, () => type(key));
                     if (key === '⌫') node.setAttribute('aria-label', '1文字けす');
+                    if (key === '±') node.setAttribute('aria-label', 'マイナスを付ける、はずす');
                     return node;
                 }), button('school-main-btn school-ok', 'こたえる', check));
                 area.append(row, pad);
