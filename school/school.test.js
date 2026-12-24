@@ -10,8 +10,8 @@ const courses = [
     require('./courses/social-3.js'), require('./courses/english-3.js'),
     require('./courses/math-4.js'), require('./courses/science-4.js'), require('./courses/japanese-4.js'),
     require('./courses/social-4.js'), require('./courses/english-4.js'),
-    require('./courses/math-5.js'),
-    require('./courses/math-6.js'),
+    require('./courses/math-5.js'), require('./courses/science-5.js'),
+    require('./courses/math-6.js'), require('./courses/science-6.js'),
 ];
 const units = courses.flatMap(course => course.units.map(unit => ({ name: `${course.id}/${unit.id}`, course, unit })));
 const HAN = /\p{Script=Han}/u;
