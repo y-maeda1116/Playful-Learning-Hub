@@ -321,6 +321,15 @@ describe('国語の漢字', () => {
     });
 });
 
+describe('時こくの問題', () => {
+    test.each(units.map(u => [u.name, u]))('%s: 「1月10日の25時」のような、ない時こくを出さない', (name, { unit }) => {
+        unit.questions.forEach(source => samples(source, 200).forEach(q => {
+            const hours = [...q.text.matchAll(/日の(\d+)時(?!間)/g)].map(m => Number(m[1]));
+            hours.forEach(hour => expect(hour, q.text).toBeLessThan(24));
+        }));
+    });
+});
+
 describe('社会の地図', () => {
     const { PREFECTURES } = require('./figures.js');
     it('47都道府県が 重ならずに ならび、地方ごとの数が合っている', () => {
