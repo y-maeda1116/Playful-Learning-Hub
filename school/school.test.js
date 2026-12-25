@@ -1,11 +1,12 @@
 const fs = require('fs');
 const path = require('path');
 const Kit = require('./kit.js');
-const Figures = require('./figures-junior.js');
+const Figures = require('./figures-little.js');
 const { KANJI_BY_GRADE, kanjiGrade } = require('./kanji-grades.js');
 const { initSchool, STORAGE_KEY } = require('./school.js');
 
 const courses = [
+    require('./courses/math-1.js'), require('./courses/japanese-1.js'), require('./courses/life-1.js'),
     require('./courses/math-3.js'), require('./courses/science-3.js'), require('./courses/japanese-3.js'),
     require('./courses/social-3.js'), require('./courses/english-3.js'),
     require('./courses/math-4.js'), require('./courses/science-4.js'), require('./courses/japanese-4.js'),
@@ -274,7 +275,7 @@ describe('6年社会の人物', () => {
 });
 
 describe('国語の漢字', () => {
-    test.each([3, 4, 5, 6])('%s 年で習う漢字を、ぜんぶ 1 回ずつ出す', grade => {
+    test.each([1, 3, 4, 5, 6])('%s 年で習う漢字を、ぜんぶ 1 回ずつ出す', grade => {
         const words = courses.find(c => c.id === `japanese-${grade}`).units.flatMap(u => u.words || []);
         expect(words.map(w => w.kanji).sort()).toEqual([...KANJI_BY_GRADE[grade]].sort());
         words.forEach(w => {
@@ -324,7 +325,7 @@ describe('ふりがな', () => {
         ['3分', ['ぷん']], ['5分', ['ふん']], ['3分の1', ['ぶん']], ['半分', ['はんぶん']], ['6本と3本と2本', ['ぽん', 'ぼん', 'ほん']],
         ['1人と3人', ['ひとり', 'にん']], ['読み方と東の方', ['よ', 'かた', 'ひがし', 'ほう']], ['大きい', ['おお']], ['わる数と大きな数', ['すう', 'おお', 'かず']],
         ['10日と3日', ['とおか', 'みっか']], ['3の2乗、馬に乗る', ['じょう', 'うま', 'の']], ['たし算と計算', ['ざん', 'けいさん']], ['角をはかり、角を曲がる', ['かく', 'かどをま']],
-        ['動詞の後とその後、5秒後', ['どうし', 'あと', 'ご', 'びょうご']], ['約束を尊重する', ['やくそく', 'そんちょう']],
+        ['動詞の後とその後、5秒後', ['どうし', 'あと', 'ご', 'びょうご']], ['約束を尊重する', ['やくそく', 'そんちょう']], ['中1の夏と箱の中', ['ちゅう', 'なつ', 'はこ', 'なか']],
     ])('%s の読み', (text, expected) => {
         expect(readings(text)).toEqual(expected);
     });
@@ -456,6 +457,32 @@ describe('initSchool', () => {
         expect([first.value, second.value]).toEqual(['3', '1']);
         second.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
         expect(root.querySelector('.school-feedback').textContent).toContain('せいかい');
+    });
+
+    test('小1 では、画面と答えを読み上げ、選ぶことばを 1 つずつ聞ける。絵文字は読まない', async () => {
+        const spoken = [];
+        window.speakJapanese = text => spoken.push(text);
+        Kit.register({ id: 'math-1', boss: '👑 ボス', units: [{ ...unit, lesson: [{ text: '🍎 はじめ' }, { text: 'つぎ' }, { ask: single }] }] });
+        await open('#math-1/u');
+        expect(spoken).toEqual([' はじめ']);
+        click('.school-next');
+        click('.school-next');
+        expect(spoken.at(-1)).toMatch(/^問い|とい/);
+        const before = spoken.length;
+        [...root.querySelectorAll('.school-choice-speak')].find(b => b.getAttribute('aria-label').includes('さんかく')).click();
+        expect(spoken.slice(before)).toEqual(['さんかく']);
+        answer('まる');
+        expect(spoken.at(-1)).toBe('せいかい！。りゆう');
+        // 止めたあとは読まない。ほかの学年でも読まない
+        click('.auto-read-toggle');
+        expect(JSON.parse(localStorage.getItem(STORAGE_KEY)).autoRead).toBe(false);
+        const stopped = spoken.length;
+        click('.school-next');
+        expect(spoken.length).toBe(stopped);
+        await open('#math-3/u');
+        expect(spoken.length).toBe(stopped);
+        expect(root.querySelector('.auto-read-toggle')).toBeNull();
+        delete window.speakJapanese;
     });
 
     test('中学のコースでは、マイナスのキーで負の数を入力できる', async () => {

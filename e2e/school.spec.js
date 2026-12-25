@@ -69,3 +69,24 @@ test('がっこうコース: 中学の数学では、マイナスのキーで負
   await expect(page.locator('.school-feedback')).toContainText('せいかい');
   expect(pageErrors).toEqual([]);
 });
+
+test('がっこうコース: 小1では画面の文章を自動で読み上げ、止めることもできる', async ({ page, pageErrors }) => {
+  await page.goto('/school.html');
+  await page.evaluate(() => {
+    const w = /** @type {any} */ (window);
+    w.spoken = [];
+    w.speakJapanese = (/** @type {string} */ text) => w.spoken.push(text);
+  });
+  const spoken = () => page.evaluate(() => /** @type {any} */ (window).spoken);
+  await page.locator('.level-btn[data-grade="1"]').click();
+  await page.locator('a[href="#math-1"]').click();
+  await page.locator('a[href="#math-1/tashizan"]').click();
+  await expect(page.locator('#school h2')).toContainText('たしざん');
+  expect((await spoken()).pop()).toContain('あわせて');
+  await page.locator('.auto-read-toggle').click();
+  const before = (await spoken()).length;
+  await page.locator('.school-next').click();
+  await expect(page.locator('.school-count')).toContainText('2 / 4');
+  expect((await spoken()).length).toBe(before);
+  expect(pageErrors).toEqual([]);
+});

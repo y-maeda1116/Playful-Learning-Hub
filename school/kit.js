@@ -23,9 +23,11 @@
         { id: 'japanese', emoji: '📖', label: () => '国語' },
         { id: 'social', emoji: '🗾', label: () => '社会' },
         { id: 'english', emoji: '🔤', label: () => '英語' },
+        { id: 'life', emoji: '🌻', label: () => '生活' },
     ];
     /** 公開しているコース。ファイルは school/courses/<id>.js */
     const COURSES = [
+        'math-1', 'japanese-1', 'life-1',
         ...[3, 4, 5, 6].flatMap(grade => ['math', 'science', 'japanese', 'social', 'english'].map(subject => `${subject}-${grade}`)),
         'math-7', 'math-8', 'math-9', 'science-7', 'japanese-7', 'social-7', 'english-7', 'science-8', 'social-8', 'japanese-8', 'english-8', 'science-9', 'social-9', 'japanese-9', 'english-9',
     ];
@@ -97,10 +99,11 @@
     /**
      * 漢字のユニットを作る
      * words は「漢字:[ことば]の前後の文:よみ」を空白で区切ったもの。例 悪:[悪い]天気:わるい
+     * 文の中に空白を入れたいときは _ と書く。例 山:[山]に_のぼる:やま
      */
     function kanjiUnit({ words, lesson, ...unit }) {
         const list = words.trim().split(/\s+/).map(entry => {
-            const [kanji, phrase, reading] = entry.split(':');
+            const [kanji, phrase, reading] = entry.replace(/_/g, ' ').split(':');
             const [before, word, after] = phrase.split(/[[\]]/);
             return { kanji, before, word, after, reading };
         });
@@ -171,7 +174,7 @@
     const CONTEXTS = new Map([
         ['方', before => (/([りちきみしびぎえけせれめ]|使い)$/.test(before) ? 'かた' : 'ほう')],
         ['間', before => (/[分秒週年日時]$/.test(before) ? 'かん' : 'あいだ')],
-        ['中', before => (/[日年]$/.test(before) ? 'じゅう' : 'なか')],
+        ['中', (before, next) => (/^[123]/.test(next) ? 'ちゅう' : /[日年]$/.test(before) ? 'じゅう' : 'なか')],
         ['数', before => (/(わる|ける|れる)$/.test(before) ? 'すう' : 'かず')],
         ['月', before => (/か$/.test(before) ? 'げつ' : 'つき')],
         ['体', before => (/えき$/.test(before) ? 'たい' : 'からだ')],
@@ -188,7 +191,7 @@
     /** 前のことばを見て読みを決める */
     function readingByContext(word, before, next) {
         if (/\d$/.test(before) && COUNTERS.has(word) && !(word === '分' && next === 'の')) return COUNTERS.get(word)(before.slice(-1));
-        return CONTEXTS.has(word) ? CONTEXTS.get(word)(before) : null;
+        return CONTEXTS.has(word) ? CONTEXTS.get(word)(before, next) : null;
     }
 
     /** 文章を { text, ruby? } の並びに分ける。読みの分からない漢字には unknown を付ける */
@@ -283,8 +286,8 @@
 
     /** 記号とふりがなを取り除いた文章 */
     const plainText = text => parse(String(text)).map(t => (t.br ? ' ' : t.top ? `${t.top}/${t.bottom}` : t.text)).join('');
-    /** 読み上げ用の文章 */
-    const speechText = text => parse(String(text))
+    /** 読み上げ用の文章。絵文字は、名前を読むと答えが分かってしまうことがあるので読まない */
+    const speechText = text => parse(String(text).replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, ''))
         .map(t => (t.br ? '。' : t.top ? `${t.bottom}ぶんの${t.top}` : t.secret ? 'この漢字' : t.ruby || t.text)).join('')
         .replace(/(^|[(=、。×÷+])−(?=[\da-z√(])/g, '$1マイナス')
         .replace(/×/g, 'かける').replace(/÷/g, 'わる')

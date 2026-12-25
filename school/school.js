@@ -9,19 +9,22 @@
     const STORAGE_KEY = 'playful-learning-school';
     const PRACTICE_COUNT = 5;
     const BATTLE_HP = 8;
+    /** 小1・小2 は、みじかい時間で終われるように、モンスターの体力を少なくする */
+    const LITTLE_HP = 6;
     const BATTLE_HEARTS = 3;
     const COMBO = 3;
     const REVIEW_UNIT = 'matome';
 
     // ---- 記録 ----
-    /** @returns {{ stars: Object<string, number>, grade: number, allRuby: boolean }} */
+    /** @returns {{ stars: Object<string, number>, grade: number, allRuby: boolean, autoRead: boolean }} */
     function loadSave() {
-        const save = { stars: {}, grade: 3, allRuby: false };
+        const save = { stars: {}, grade: 1, allRuby: false, autoRead: true };
         try {
             const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY));
             if (parsed && typeof parsed === 'object') {
                 if (Number.isInteger(parsed.grade)) save.grade = parsed.grade;
                 save.allRuby = parsed.allRuby === true;
+                save.autoRead = parsed.autoRead !== false;
                 Object.entries(parsed.stars || {}).forEach(([key, value]) => {
                     if ([1, 2, 3].includes(value)) save.stars[key] = value;
                 });
@@ -44,6 +47,9 @@
         const Figures = options.figures || window.SchoolFigures;
         const { GRADES, SUBJECTS, COURSES, R } = Kit;
         const save = loadSave();
+        /** 小1・小2 のコースか。字を大きくして、画面が変わるたびに文章を読み上げる */
+        let isLittle = false;
+        let toRead = [];
 
         // ---- 画面を組み立てる道具 ----
         function h(tag, className, ...children) {
@@ -73,10 +79,21 @@
             const drawn = typeof make === 'function' ? make(Figures) : null;
             return drawn ? h('div', 'school-figure', drawn) : null;
         };
-        function speakButton(text) {
-            if (typeof window.speakJapanese !== 'function') return null;
-            const node = button('speak-btn', '🔊 きく', () => window.speakJapanese(Kit.speechText(text)));
-            return node;
+        const canSpeak = () => typeof window.speakJapanese === 'function';
+        const speak = text => window.speakJapanese(Kit.speechText(text));
+        const speakButton = text => (canSpeak() ? button('speak-btn', '🔊 きく', () => speak(text)) : null);
+        /** 小1・小2 で、じどうの読み上げがオンのときだけ読む */
+        const autoSpeak = text => { if (isLittle && save.autoRead && canSpeak() && text) speak(text); };
+        function autoReadToggle() {
+            if (!isLittle || !canSpeak()) return null;
+            const toggle = button('level-btn auto-read-toggle', '🔊 じどうで よみあげる', () => {
+                save.autoRead = !save.autoRead;
+                writeSave(save);
+                toggle.setAttribute('aria-pressed', String(save.autoRead));
+                if (!save.autoRead && window.speechSynthesis) window.speechSynthesis.cancel();
+            });
+            toggle.setAttribute('aria-pressed', String(save.autoRead));
+            return toggle;
         }
         /** 英語の発音を聞くボタン */
         function englishButton(text) {
@@ -102,6 +119,8 @@
                 heading.focus({ preventScroll: true });
             }
             if (typeof root.scrollIntoView === 'function' && window.scrollY > 200) root.scrollIntoView();
+            autoSpeak(toRead.join('\n'));
+            toRead = [];
         }
 
         // ---- コースの読み込み ----
@@ -124,9 +143,15 @@
             return loading.get(id);
         }
 
+        function setLittle(value) {
+            isLittle = value;
+            root.classList.toggle('little', value);
+        }
+
         // ---- 学年と教科を選ぶ ----
         function showHome() {
             Kit.setReader({ grade: 1, all: true });
+            setLittle(false);
             const grades = [...new Set(COURSES.map(id => parseId(id).grade))].sort((a, b) => a - b);
             const current = grades.includes(save.grade) ? save.grade : grades[0];
             const tabs = h('div', 'level-selector', grades.map(grade => {
@@ -147,8 +172,8 @@
                     h('small', '', cleared ? `${cleared}こ クリア` : 'はじめよう'));
             });
             show(h('h2', '', '学年をえらんでね'), tabs, h('div', 'school-grid', cards),
-                h('p', 'school-note', '小1・小2の人は、7〜8歳のページの ゲームで学べるよ。'),
-                link('back-link', 'ages-7-8.html', '7〜8歳のページへ'));
+                h('p', 'school-note', '小学校に入る前の人は、5〜6歳のページの ゲームで あそべるよ。'),
+                link('back-link', 'ages-5-6.html', '5〜6歳のページへ'));
         }
 
         // ---- ユニットを選ぶ ----
@@ -173,7 +198,7 @@
                 node.querySelector('.school-stars').setAttribute('aria-label', `星${stars}こ`);
                 return node;
             };
-            show(h('h2', '', title), rubyToggle(),
+            show(h('h2', '', title), h('div', 'level-selector', info.grade > 1 && rubyToggle(), autoReadToggle()),
                 h('div', 'school-units', course.units.map(u => card(u.id, u.emoji, u.title, u.goal)),
                     card(REVIEW_UNIT, '👑', 'まとめバトル', 'ぜんぶのユニットから問題が出るよ')),
                 h('div', 'school-friends', h('h3', '', `なかまになったモンスター（${friends.length}/${course.units.length}）`),
@@ -212,6 +237,7 @@
                 if (!ok && retry && tries === 1 && !(q.type === 'choice' && q.wrongs.length === 1)) {
                     feedback.className = 'school-feedback again';
                     Kit.fill(feedback, '🤔 おしい！ もう1回 考えてみよう。');
+                    autoSpeak('おしい！ もう1回 考えてみよう。');
                     return false;
                 }
                 finished = true;
@@ -221,12 +247,25 @@
                 if (q.why) feedback.append(h('p', '', q.why));
                 // 答えたあとで、正しい発音を聞けるようにする
                 if (q.say) feedback.append(englishButton(q.say) || '');
+                autoSpeak(`${ok ? 'せいかい！' : `こたえは ${answerText()}`}\n${q.why || ''}`);
                 next.hidden = false;
                 next.focus({ preventScroll: true });
                 if (typeof next.scrollIntoView === 'function') next.scrollIntoView({ block: 'nearest' });
                 return true;
             }
 
+            /** 選ぶボタン。小1・小2 では、ことばを 1 つずつ聞けるようにする */
+            function optionView(option, onClick) {
+                const node = button('school-choice', option, onClick);
+                node.dataset.value = option;
+                if (!isLittle || !canSpeak() || !/[ぁ-んァ-ヶ\p{Script=Han}]/u.test(option) || option.includes('|-}')) return { node, view: node };
+                const listen = button('school-choice-speak', '🔊', () => speak(option));
+                listen.setAttribute('aria-label', `「${Kit.plainText(option)}」をきく`);
+                return { node, view: h('div', 'school-choice-row', node, listen) };
+            }
+
+            /** 読み上げる選択肢。画面と同じ順番にする */
+            let spoken = [];
             if (q.type === 'choice') buildChoice();
             else if (q.type === 'order') buildOrder();
             else buildNumber();
@@ -235,21 +274,21 @@
                 const options = R.shuffle([q.answer, ...q.wrongs]);
                 // 「あ・い・う」のような図の記号は、順番どおりのほうが探しやすい
                 if (options.every(o => /^[あ-おア-オ]$/.test(o))) options.sort();
+                if (!q.say && !options.some(o => o.includes('|-}'))) spoken = options;
                 area.classList.add('school-choices');
                 options.forEach(option => {
-                    const node = button('school-choice', option, () => {
+                    const { node, view } = optionView(option, () => {
                         const ok = option === q.answer;
                         const done = submit(ok, () => node.classList.add('incorrect'));
                         node.disabled = true;
                         if (done) {
-                            area.querySelectorAll('button').forEach(b => {
+                            area.querySelectorAll('.school-choice').forEach(b => {
                                 b.disabled = true;
                                 if (b.dataset.value === q.answer) b.classList.add('correct');
                             });
                         }
                     });
-                    node.dataset.value = option;
-                    area.appendChild(node);
+                    area.appendChild(view);
                 });
             }
 
@@ -263,7 +302,7 @@
                     pool.querySelectorAll('button').forEach(b => { b.disabled = false; });
                 };
                 R.shuffle(q.items).forEach(item => {
-                    const node = button('school-choice', item, () => {
+                    const { node, view } = optionView(item, () => {
                         node.disabled = true;
                         picked.push(item);
                         slots.appendChild(h('li', '', item));
@@ -272,8 +311,7 @@
                         if (!submit(ok, () => {})) reset();
                         else undo.hidden = true;
                     });
-                    node.dataset.value = item;
-                    pool.appendChild(node);
+                    pool.appendChild(view);
                 });
                 const undo = button('level-btn', 'えらびなおす', reset);
                 area.append(slots, pool, undo);
@@ -333,7 +371,7 @@
                     }
                 }
                 const row = h('div', 'school-fields', q.fields.map((field, i) => [field.before, inputs[i], field.after]).flat());
-                const pad = h('div', withSign ? 'school-keypad wide' : 'school-keypad', (withSign ? '789⌫456±123.0' : '7894561230.⌫').split('').map(key => {
+                const pad = h('div', withSign ? 'school-keypad wide' : 'school-keypad', (withSign ? '789⌫456±123.0' : isLittle ? '7894561230⌫' : '7894561230.⌫').split('').map(key => {
                     const node = button('school-key', key, () => type(key));
                     if (key === '⌫') node.setAttribute('aria-label', '1文字けす');
                     if (key === '±') node.setAttribute('aria-label', 'マイナスを付ける、はずす');
@@ -345,8 +383,8 @@
                 Promise.resolve().then(() => { if (inputs[0].isConnected) inputs[0].focus({ preventScroll: true }); });
             }
 
-            const readOptions = q.type === 'choice' && ![q.answer, ...q.wrongs].some(o => o.includes('|-}'));
-            const speech = readOptions && !q.say ? `${q.text}\n${[q.answer, ...q.wrongs].sort().join('\n')}` : q.text;
+            const speech = [q.text, ...spoken].join('\n');
+            toRead.push(speech);
             return h('div', 'school-question', q.passage && [h('p', 'school-passage', q.passage), speakButton(q.passage)],
                 h('p', 'school-text', q.text), figure(q.fig), speakButton(speech),
                 q.listen && listenView(q.say), area, feedback, next);
@@ -399,12 +437,13 @@
             return item;
         }));
         const unitHeader = (course, unit, now) => [
-            h('h2', '', `${unit.emoji} ${unit.title}`), unit.id === REVIEW_UNIT ? null : steps(course, unit, now)];
+            h('h2', '', `${unit.emoji} ${unit.title}`), autoReadToggle(), unit.id === REVIEW_UNIT ? null : steps(course, unit, now)];
         const backToCourse = course => link('back-link', `#${course.id}`, 'ユニットをえらぶ画面へ');
 
         function showLesson(course, unit, index = 0) {
             const slide = unit.lesson[index];
             const isLast = index === unit.lesson.length - 1;
+            toRead.push(...[slide.text, slide.passage].filter(Boolean));
             const goNext = () => (isLast ? showPractice(course, unit) : showLesson(course, unit, index + 1));
             const next = button('school-main-btn school-next', isLast ? 'れんしゅうへ' : 'つぎへ', goNext);
             const body = slide.ask
@@ -452,11 +491,12 @@
         // ---- バトル ----
         function showBattle(course, unit) {
             const deal = Kit.createDealer(unit.questions);
+            const fullHp = isLittle ? LITTLE_HP : BATTLE_HP;
             const [foeEmoji, ...foeName] = unit.foe.split(' ');
             const foe = foeName.join(' ');
             /** まちがえた問題。2 問あとにもう一度出す */
             const missed = [];
-            let hp = BATTLE_HP;
+            let hp = fullHp;
             let hearts = BATTLE_HEARTS;
             let combo = 0;
             let turn = 0;
@@ -465,7 +505,7 @@
 
             const status = () => {
                 const bar = h('div', 'school-hp', h('span', 'school-hp-bar'));
-                bar.firstChild.style.width = `${(hp / BATTLE_HP) * 100}%`;
+                bar.firstChild.style.width = `${(hp / fullHp) * 100}%`;
                 bar.setAttribute('role', 'img');
                 bar.setAttribute('aria-label', `モンスターの体力 のこり${hp}`);
                 const life = h('p', 'school-hearts', '❤️'.repeat(hearts) + '🤍'.repeat(BATTLE_HEARTS - hearts));
@@ -509,6 +549,7 @@
                 const isFirst = !save.stars[key];
                 save.stars[key] = Math.max(save.stars[key] || 0, hearts);
                 writeSave(save);
+                toRead.push(`${foe}に 勝った！`);
                 const index = course.units.findIndex(u => u.id === unit.id);
                 const following = index >= 0 ? course.units[index + 1] : null;
                 show(unitHeader(course, unit, 2),
@@ -545,8 +586,9 @@
             }
             // 読み込みを待つあいだに、ほかの画面へ移っていたら何もしない
             if (location.hash !== requested) return;
-            Kit.setReader({ grade: parseId(courseId).grade, all: save.allRuby });
             save.grade = parseId(courseId).grade;
+            Kit.setReader({ grade: save.grade, all: save.allRuby });
+            setLittle(save.grade <= 2);
             writeSave(save);
             const unit = course.units.find(u => u.id === unitId);
             if (unit) showLesson(course, unit);
