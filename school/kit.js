@@ -17,20 +17,19 @@
 
     // ---- 学年と教科 ----
     const GRADES = ['', '小1', '小2', '小3', '小4', '小5', '小6', '中1', '中2', '中3'];
+    /** 教科。どの学年でも、この順番にならべる。grades は、コースがある学年（はじめとおわり） */
     const SUBJECTS = [
-        { id: 'math', emoji: '🔢', label: grade => (grade >= 7 ? '数学' : '算数') },
-        { id: 'science', emoji: '🔬', label: () => '理科' },
-        { id: 'japanese', emoji: '📖', label: () => '国語' },
-        { id: 'social', emoji: '🗾', label: () => '社会' },
-        { id: 'english', emoji: '🔤', label: () => '英語' },
-        { id: 'life', emoji: '🌻', label: () => '生活' },
+        { id: 'japanese', emoji: '📖', grades: [1, 9], label: () => '国語' },
+        { id: 'math', emoji: '🔢', grades: [1, 9], label: grade => (grade >= 7 ? '数学' : '算数') },
+        { id: 'science', emoji: '🔬', grades: [3, 9], label: () => '理科' },
+        { id: 'social', emoji: '🗾', grades: [3, 9], label: () => '社会' },
+        { id: 'english', emoji: '🔤', grades: [3, 9], label: () => '英語' },
+        { id: 'life', emoji: '🌻', grades: [1, 2], label: () => '生活' },
     ];
     /** 公開しているコース。ファイルは school/courses/<id>.js */
-    const COURSES = [
-        ...[1, 2].flatMap(grade => ['math', 'japanese', 'life'].map(subject => `${subject}-${grade}`)),
-        ...[3, 4, 5, 6].flatMap(grade => ['math', 'science', 'japanese', 'social', 'english'].map(subject => `${subject}-${grade}`)),
-        'math-7', 'math-8', 'math-9', 'science-7', 'japanese-7', 'social-7', 'english-7', 'science-8', 'social-8', 'japanese-8', 'english-8', 'science-9', 'social-9', 'japanese-9', 'english-9',
-    ];
+    const COURSES = GRADES.flatMap((name, grade) => SUBJECTS
+        .filter(({ grades: [first, last] }) => grade >= first && grade <= last)
+        .map(subject => `${subject.id}-${grade}`));
 
     // ---- 乱数 ----
     const R = {
