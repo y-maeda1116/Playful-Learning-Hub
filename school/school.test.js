@@ -58,9 +58,15 @@ describe('学年別漢字配当表', () => {
 
 describe('コースの内容', () => {
     test('コースのファイルは、ぜんぶ公開する一覧に入っている', () => {
-        expect(courses.map(c => c.id)).toEqual(Kit.COURSES);
+        expect(courses.map(c => c.id).sort()).toEqual([...Kit.COURSES].sort());
         const files = fs.readdirSync(path.join(__dirname, 'courses')).map(name => name.replace('.js', ''));
         expect(files.sort()).toEqual([...Kit.COURSES].sort());
+    });
+
+    test('教科は、どの学年でも同じ順番にならぶ', () => {
+        const subjectsOf = grade => Kit.COURSES.filter(id => id.endsWith(`-${grade}`)).map(id => id.split('-')[0]);
+        [1, 2].forEach(grade => expect(subjectsOf(grade)).toEqual(['japanese', 'math', 'life']));
+        [3, 4, 5, 6, 7, 8, 9].forEach(grade => expect(subjectsOf(grade)).toEqual(['japanese', 'math', 'science', 'social', 'english']));
     });
 
     test.each(courses.map(c => [c.id, c]))('%s: ユニットの名前が重ならず、必要なものがそろっている', (id, course) => {
