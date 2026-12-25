@@ -61,7 +61,8 @@ The website is structured by age group, and each page bundles several games that
 
 | Grade | Math (算数) | Science (理科) | Japanese (国語) | Social studies (社会) | English (英語) | Life studies (生活) |
 |---|---|---|---|---|---|---|
-| 1st (小1) | 16 units | – | 17 units | – | – | 10 units |
+| 1st (小1) | 16 units | – | 17 units | – | – | 11 units |
+| 2nd (小2) | 19 units | – | 19 units | – | – | 10 units |
 | 3rd (小3) | 16 units | 10 units | 15 units | 9 units | 9 units | – |
 | 4th (小4) | 16 units | 12 units | 15 units | 10 units | 9 units | – |
 | 5th (小5) | 18 units | 11 units | 14 units | 13 units | 8 units | – |

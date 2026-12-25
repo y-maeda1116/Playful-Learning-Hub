@@ -27,7 +27,7 @@
     ];
     /** 公開しているコース。ファイルは school/courses/<id>.js */
     const COURSES = [
-        'math-1', 'japanese-1', 'life-1',
+        ...[1, 2].flatMap(grade => ['math', 'japanese', 'life'].map(subject => `${subject}-${grade}`)),
         ...[3, 4, 5, 6].flatMap(grade => ['math', 'science', 'japanese', 'social', 'english'].map(subject => `${subject}-${grade}`)),
         'math-7', 'math-8', 'math-9', 'science-7', 'japanese-7', 'social-7', 'english-7', 'science-8', 'social-8', 'japanese-8', 'english-8', 'science-9', 'social-9', 'japanese-9', 'english-9',
     ];
@@ -186,6 +186,7 @@
         ['虫', before => (/(こん|よう|せい)$/.test(before) ? 'ちゅう' : 'むし')],
         ['位', before => (/\d$/.test(before) ? 'い' : 'くらい')],
         ['後', before => (/([分秒時日週年月間応国]|その)$/.test(before) ? 'ご' : 'あと')],
+        ['何', (before, next) => (/^[a-zA-Zペ]/.test(next) ? 'なん' : null)],
         ['人', () => 'ひと'], ['日', () => 'ひ'], ['年', () => 'とし'], ['時', () => 'とき'], ['回', () => 'まわ'], ['本', () => 'ほん'],
     ]);
     /** 前のことばを見て読みを決める */
