@@ -285,6 +285,31 @@ describe('国語の漢字', () => {
         });
     });
 
+    test('小1算数の「ほん・はい・ひき・ふん」は、数に合う読みで書く', () => {
+        const wrong = /[13680](ほん|はい|ひき)|[13460]ふん/;
+        courses.find(c => c.id === 'math-1').units.forEach(unit => {
+            unit.lesson.forEach(slide => expect(slide.text || '').not.toMatch(wrong));
+            [...lessonQuestions(unit), ...unit.questions].flatMap(source => samples(source, 60)).forEach(q => {
+                const answers = (q.fields || []).map(f => `${f.answer}${f.after}`);
+                expect([...questionTexts(q), ...answers].join('\n'), q.text).not.toMatch(wrong);
+            });
+        });
+    });
+
+    test('表現の問題で、名詞で終わる文なら、答えは 体言止めだけ', () => {
+        const isNounStop = kind => /体言止め|物の名前で止める/.test(kind);
+        const asked = ['japanese-6', 'japanese-7'].map(id => courses.find(c => c.id === id).units.flatMap(u => u.questions)
+            .flatMap(source => samples(source, 60))
+            .filter(q => [q.answer, ...(q.wrongs || [])].some(isNounStop) && /「.+」/.test(q.text)));
+        asked.forEach(questions => {
+            expect(questions.length).toBeGreaterThan(0);
+            questions.forEach(q => {
+                const sentence = q.text.match(/「(.+)」/)[1].replace(/。$/, '');
+                if (/[一-龠ァ-ヶー]$/.test(sentence)) expect(isNounStop(q.answer), q.text).toBe(true);
+            });
+        });
+    });
+
     test('読みを答える問題では、ふりがなで答えを見せない', () => {
         Kit.setReader({ grade: 1, all: true });
         units.filter(u => u.unit.words).forEach(({ unit }) => unit.questions.forEach(source => samples(source, 20).forEach(q => {

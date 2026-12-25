@@ -19,6 +19,14 @@ for (const href of ['index.html', 'school.html', 'school.html#math-1', 'school.h
   });
 }
 
+for (const href of AGE_PAGES) {
+  test(`${href}: 幅360pxのスマホでも横にはみ出さない`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.goto(`/${href}`);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  });
+}
+
 test('タップでゲームを切り替えて、どうぶつクイズとひらがな学習を遊べる', async ({
   page,
   pageErrors,
