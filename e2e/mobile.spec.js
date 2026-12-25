@@ -2,7 +2,7 @@
 // スマホ（Pixel 7 の画面サイズ・タッチ操作）で遊べることを確かめる
 const { test, expect, AGE_PAGES } = require('./helpers');
 
-for (const href of ['index.html', 'school.html', 'school.html#math-1', 'school.html#math-1/tokei', 'school.html#japanese-1/chiisai', 'school.html#life-1/gyouji', 'school.html#math-4', 'school.html#math-3/ookiikazu', 'school.html#science-4/tenki', 'school.html#japanese-3/yomitoru', 'school.html#social-4/todofuken-1', 'school.html#social-4/denki', 'school.html#english-3/hello', 'school.html#math-5/baisu', 'school.html#math-6/hirei-hanpirei', 'school.html#science-6/teko', 'school.html#japanese-6/yomitoru', 'school.html#social-6/seiji', 'school.html#english-6/town', ...AGE_PAGES]) {
+for (const href of ['index.html', 'school.html', 'school.html#math-1', 'school.html#math-1/tokei', 'school.html#japanese-1/chiisai', 'school.html#life-1/gyouji', 'school.html#math-2/kasa', 'school.html#japanese-2/katakana-kotoba', 'school.html#life-2/ikimono', 'school.html#math-4', 'school.html#math-3/ookiikazu', 'school.html#science-4/tenki', 'school.html#japanese-3/yomitoru', 'school.html#social-4/todofuken-1', 'school.html#social-4/denki', 'school.html#english-3/hello', 'school.html#math-5/baisu', 'school.html#math-6/hirei-hanpirei', 'school.html#science-6/teko', 'school.html#japanese-6/yomitoru', 'school.html#social-6/seiji', 'school.html#english-6/town', ...AGE_PAGES]) {
   test(`${href}: スマホ幅で横にはみ出さない`, async ({ page, pageErrors }) => {
     await page.goto(`/${href}`);
     const { overflow, culprits } = await page.evaluate(() => {

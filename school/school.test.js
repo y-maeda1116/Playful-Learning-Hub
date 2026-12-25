@@ -7,6 +7,7 @@ const { initSchool, STORAGE_KEY } = require('./school.js');
 
 const courses = [
     require('./courses/math-1.js'), require('./courses/japanese-1.js'), require('./courses/life-1.js'),
+    require('./courses/math-2.js'), require('./courses/japanese-2.js'), require('./courses/life-2.js'),
     require('./courses/math-3.js'), require('./courses/science-3.js'), require('./courses/japanese-3.js'),
     require('./courses/social-3.js'), require('./courses/english-3.js'),
     require('./courses/math-4.js'), require('./courses/science-4.js'), require('./courses/japanese-4.js'),
@@ -275,7 +276,7 @@ describe('6年社会の人物', () => {
 });
 
 describe('国語の漢字', () => {
-    test.each([1, 3, 4, 5, 6])('%s 年で習う漢字を、ぜんぶ 1 回ずつ出す', grade => {
+    test.each([1, 2, 3, 4, 5, 6])('%s 年で習う漢字を、ぜんぶ 1 回ずつ出す', grade => {
         const words = courses.find(c => c.id === `japanese-${grade}`).units.flatMap(u => u.words || []);
         expect(words.map(w => w.kanji).sort()).toEqual([...KANJI_BY_GRADE[grade]].sort());
         words.forEach(w => {
