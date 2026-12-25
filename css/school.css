@@ -11,6 +11,7 @@
 .subject-japanese { --subject: #b03a55; --subject-pale: #fceef1; }
 .subject-social { --subject: #a35a00; --subject-pale: #fdf3e4; }
 .subject-english { --subject: #6b4bab; --subject-pale: #f2edfb; }
+.subject-life { --subject: #7a6200; --subject-pale: #fbf6dc; }
 
 /* 学年と教科、ユニットの一覧 */
 .school-grid {
@@ -62,6 +63,19 @@
 .school-stars.big { font-size: 2.4rem; margin: 0; }
 .school-friends p { font-size: 1.6rem; line-height: 1.6; }
 .school-games a { display: inline-flex; align-items: center; text-decoration: none; margin: 0.3rem; }
+
+/* 小1・小2 のコースは、字を大きくする */
+/* 分かち書きの空白で行を変えて、ことばの途中で切れないようにする */
+#school.little { word-break: keep-all; overflow-wrap: anywhere; }
+#school.little .school-text { font-size: 1.4rem; line-height: 2.1; }
+#school.little .school-choice { font-size: 1.35rem; }
+#school.little .school-feedback,
+#school.little .school-lab-text,
+#school.little .school-passage { font-size: 1.25rem; }
+#school .level-btn.auto-read-toggle { margin: 0.3rem; }
+.school-choice-row { display: flex; gap: 0.3rem; }
+.school-choice-row .school-choice { flex: 1; }
+.school-choice-speak { min-width: 48px; border: 2px solid #8fb3d1; border-radius: 14px; background: #fff; font: inherit; cursor: pointer; }
 
 /* 学習の画面 */
 .school-steps {

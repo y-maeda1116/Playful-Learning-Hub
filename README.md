@@ -59,15 +59,16 @@ The website is structured by age group, and each page bundles several games that
 
 `school.html` teaches school subjects by grade, following the Japanese curriculum guidelines (小学校・中学校学習指導要領, 2017). Each unit has three steps: an explanation with things to move and try (かいせつ), five practice questions (れんしゅう), and a monster battle (バトル). Winning a battle earns up to three stars and a monster friend, saved in `localStorage`.
 
-| Grade | Math (算数) | Science (理科) | Japanese (国語) | Social studies (社会) | English (英語) |
-|---|---|---|---|---|---|
-| 3rd (小3) | 16 units | 10 units | 15 units | 9 units | 9 units |
-| 4th (小4) | 16 units | 12 units | 15 units | 10 units | 9 units |
-| 5th (小5) | 18 units | 11 units | 14 units | 13 units | 8 units |
-| 6th (小6) | 12 units | 10 units | 13 units | 13 units | 8 units |
-| 7th (中1) | 16 units | 14 units | 14 units | 15 units | 14 units |
-| 8th (中2) | 14 units | 17 units | 16 units | 17 units | 14 units |
-| 9th (中3) | 15 units | 20 units | 16 units | 21 units | 14 units |
+| Grade | Math (算数) | Science (理科) | Japanese (国語) | Social studies (社会) | English (英語) | Life studies (生活) |
+|---|---|---|---|---|---|---|
+| 1st (小1) | 16 units | – | 17 units | – | – | 10 units |
+| 3rd (小3) | 16 units | 10 units | 15 units | 9 units | 9 units | – |
+| 4th (小4) | 16 units | 12 units | 15 units | 10 units | 9 units | – |
+| 5th (小5) | 18 units | 11 units | 14 units | 13 units | 8 units | – |
+| 6th (小6) | 12 units | 10 units | 13 units | 13 units | 8 units | – |
+| 7th (中1) | 16 units | 14 units | 14 units | 15 units | 14 units | – |
+| 8th (中2) | 14 units | 17 units | 16 units | 17 units | 14 units | – |
+| 9th (中3) | 15 units | 20 units | 16 units | 21 units | 14 units | – |
 
 To add a course:
 
@@ -75,7 +76,9 @@ To add a course:
 2.  Add its id to `COURSES` in `school/kit.js` and to the list at the top of `school/school.test.js`.
 3.  Run the tests. They check that every question can be answered, recompute the math answers from the question text, and report kanji without a reading. Add missing readings to `school/furigana.js`.
 
-Furigana is added automatically to kanji the grade has not learned yet (`school/kanji-grades.js`). Figures are drawn with SVG by `school/figures.js` and `school/figures-junior.js`; no textbook text or images are used.
+In grades 1 and 2 the text is larger, each screen is read aloud automatically (this can be turned off), and every answer has its own 🔊 button, so children who are still learning to read can play.
+
+Furigana is added automatically to kanji the grade has not learned yet (`school/kanji-grades.js`). Figures are drawn with SVG by `school/figures.js`, `school/figures-junior.js` and `school/figures-little.js`; no textbook text or images are used.
 
 ## Tech Stack
 
