@@ -643,6 +643,8 @@ footer {
 }
 
 .game-nav-button {
+    /* a 要素は button とちがい、幅に余白と枠が足されて横にはみ出す */
+    box-sizing: border-box;
     background: linear-gradient(145deg, #ffffff, #f8f9fa);
     border: 4px solid #e9ecef;
     border-radius: 20px;
