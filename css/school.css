@@ -11,6 +11,9 @@
 .subject-japanese { --subject: #b03a55; --subject-pale: #fceef1; }
 .subject-social { --subject: #a35a00; --subject-pale: #fdf3e4; }
 .subject-english { --subject: #6b4bab; --subject-pale: #f2edfb; }
+.subject-physics { --subject: #1d5fa8; --subject-pale: #e6f0fb; }
+.subject-earth { --subject: #8a5a14; --subject-pale: #f9f0dd; }
+.subject-civics { --subject: #5b4bb0; --subject-pale: #efecfb; }
 .subject-chemistry { --subject: #0f766e; --subject-pale: #e3f5f3; }
 .subject-biology { --subject: #3f7a1f; --subject-pale: #edf6e6; }
 .subject-info { --subject: #475569; --subject-pale: #eef1f5; }
@@ -151,6 +154,11 @@
     font: 1rem/1.6 ui-monospace, Consolas, Menlo, monospace;
     text-align: left;
 }
+.vector { position: relative; display: inline-block; line-height: 1; }
+.vector::before,
+.vector::after { content: ''; position: absolute; pointer-events: none; }
+.vector::before { top: -0.12em; left: 0; right: 0; border-top: 0.07em solid currentcolor; }
+.vector::after { top: -0.25em; right: 0; width: 0.24em; height: 0.24em; border-top: 0.07em solid currentcolor; border-right: 0.07em solid currentcolor; transform: rotate(45deg); }
 .root .root-body { border-top: 0.09em solid currentcolor; padding: 0 0.08em; }
 
 /* 答え方 */

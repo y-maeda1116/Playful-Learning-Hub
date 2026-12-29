@@ -5,18 +5,9 @@ const Figures = require('./figures-little.js');
 const { KANJI_BY_GRADE, kanjiGrade } = require('./kanji-grades.js');
 const { initSchool, STORAGE_KEY } = require('./school.js');
 
-const courses = [
-    require('./courses/math-1.js'), require('./courses/japanese-1.js'), require('./courses/life-1.js'),
-    require('./courses/math-2.js'), require('./courses/japanese-2.js'), require('./courses/life-2.js'),
-    require('./courses/math-3.js'), require('./courses/science-3.js'), require('./courses/japanese-3.js'),
-    require('./courses/social-3.js'), require('./courses/english-3.js'),
-    require('./courses/math-4.js'), require('./courses/science-4.js'), require('./courses/japanese-4.js'),
-    require('./courses/social-4.js'), require('./courses/english-4.js'),
-    require('./courses/math-5.js'), require('./courses/science-5.js'), require('./courses/japanese-5.js'), require('./courses/social-5.js'), require('./courses/english-5.js'),
-    require('./courses/math-6.js'), require('./courses/science-6.js'), require('./courses/japanese-6.js'), require('./courses/social-6.js'), require('./courses/english-6.js'),
-    require('./courses/math-7.js'), require('./courses/math-8.js'), require('./courses/math-9.js'), require('./courses/science-7.js'), require('./courses/japanese-7.js'), require('./courses/social-7.js'), require('./courses/english-7.js'), require('./courses/science-8.js'), require('./courses/social-8.js'), require('./courses/japanese-8.js'), require('./courses/english-8.js'), require('./courses/science-9.js'), require('./courses/social-9.js'), require('./courses/japanese-9.js'), require('./courses/english-9.js'),
-    require('./courses/math-10.js'), require('./courses/chemistry-10.js'), require('./courses/biology-10.js'), require('./courses/info-10.js'), require('./courses/japanese-10.js'), require('./courses/geography-10.js'), require('./courses/history-10.js'), require('./courses/english-10.js'),
-];
+// 読みこむのは、Kit にある決まった名前のファイルだけ
+// eslint-disable-next-line security/detect-non-literal-require
+const courses = Kit.COURSES.map(id => require(`./courses/${id}.js`));
 const units = courses.flatMap(course => course.units.map(unit => ({ name: `${course.id}/${unit.id}`, course, unit })));
 const HAN = /\p{Script=Han}/u;
 
@@ -69,6 +60,7 @@ describe('コースの内容', () => {
         [1, 2].forEach(grade => expect(subjectsOf(grade)).toEqual(['japanese', 'math', 'life']));
         [3, 4, 5, 6, 7, 8, 9].forEach(grade => expect(subjectsOf(grade)).toEqual(['japanese', 'math', 'science', 'social', 'english']));
         expect(subjectsOf(10)).toEqual(['japanese', 'math', 'chemistry', 'biology', 'geography', 'history', 'english', 'info']);
+        expect(subjectsOf(11)).toEqual(['math', 'physics', 'earth', 'civics']);
     });
 
     test.each(courses.map(c => [c.id, c]))('%s: ユニットの名前が重ならず、必要なものがそろっている', (id, course) => {
@@ -395,6 +387,10 @@ describe('ふりがな', () => {
         expect(Kit.fill(document.createElement('p'), 'a_{n+1}=2^{n}').innerHTML).toBe('a<sub>n+1</sub>=2<sup>n</sup>');
         const root = Kit.fill(document.createElement('p'), '2√15+[√3/3]');
         expect([...root.querySelectorAll('.root-body')].map(b => b.textContent)).toEqual(['15', '3']);
+        const vector = Kit.fill(document.createElement('p'), '2a\u20D7+tAB\u20D7');
+        expect([...vector.querySelectorAll('.vector')].map(v => v.textContent)).toEqual(['a', 'AB']);
+        expect(vector.textContent).toBe('2a+tAB');
+        expect(Kit.speechText('a\u20D7·b\u20D7')).toContain('ベクトルa');
         expect(Kit.speechText('−3x²−(−5)×√2')).toBe('マイナス3xの2じょうひく(マイナス5)かけるルート2');
     });
 });

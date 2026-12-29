@@ -11,6 +11,7 @@
  * - √{x+1}   … 式の上まで線をのばした根号で見せる
  * - x^{n+1}  … 右上に小さく書く
  * - a_{n+1}  … 右下に小さく書く
+ * - a⃗        … 文字の上に矢印を付ける（矢印は U+20D7）
  * - それ以外の漢字は FURIGANA（school/furigana.js）の読みを、習っていない字にだけ付ける
  *   高校では、{…|…} で決めたふりがなだけを見せる（「ぜんぶにふりがな」をえらぶと、すべてに付ける）
  */
@@ -25,26 +26,31 @@
     /** 高校の科目名。のっていない学年は、教科名をそのまま使う */
     const HIGH_NAMES = {
         japanese: { 10: '現代の国語・言語文化' },
-        math: { 10: '数学I・A' },
+        math: { 10: '数学I・A', 11: '数学II・B・ベクトル' },
         english: { 10: '英語コミュニケーションI' },
     };
-    /** 教科。どの学年でも、この順番にならべる。grades は、コースがある学年（はじめとおわり） */
+    /** first から last までの学年 */
+    const span = (first, last) => GRADES.map((_, grade) => grade).filter(grade => grade >= first && grade <= last);
+    /** 教科。どの学年でも、この順番にならべる。grades は、コースがある学年 */
     const SUBJECTS = [
-        { id: 'japanese', emoji: '📖', grades: [1, 10], label: grade => HIGH_NAMES.japanese[grade] || '国語' },
-        { id: 'math', emoji: '🔢', grades: [1, 10], label: grade => HIGH_NAMES.math[grade] || (grade >= 7 ? '数学' : '算数') },
-        { id: 'science', emoji: '🔬', grades: [3, 9], label: () => '理科' },
-        { id: 'chemistry', emoji: '⚗️', grades: [10, 10], label: () => '化学基礎' },
-        { id: 'biology', emoji: '🧬', grades: [10, 10], label: () => '生物基礎' },
-        { id: 'social', emoji: '🗾', grades: [3, 9], label: () => '社会' },
-        { id: 'geography', emoji: '🗺️', grades: [10, 10], label: () => '地理総合' },
-        { id: 'history', emoji: '🏺', grades: [10, 10], label: () => '歴史総合' },
-        { id: 'english', emoji: '🔤', grades: [3, 10], label: grade => HIGH_NAMES.english[grade] || '英語' },
-        { id: 'info', emoji: '💻', grades: [10, 10], label: () => '情報I' },
+        { id: 'japanese', emoji: '📖', grades: span(1, 10), label: grade => HIGH_NAMES.japanese[grade] || '国語' },
+        { id: 'math', emoji: '🔢', grades: span(1, 11), label: grade => HIGH_NAMES.math[grade] || (grade >= 7 ? '数学' : '算数') },
+        { id: 'science', emoji: '🔬', grades: span(3, 9), label: () => '理科' },
+        { id: 'physics', emoji: '🚗', grades: [11], label: () => '物理基礎' },
+        { id: 'chemistry', emoji: '⚗️', grades: [10], label: () => '化学基礎' },
+        { id: 'biology', emoji: '🧬', grades: [10], label: () => '生物基礎' },
+        { id: 'earth', emoji: '🌏', grades: [11], label: () => '地学基礎' },
+        { id: 'social', emoji: '🗾', grades: span(3, 9), label: () => '社会' },
+        { id: 'geography', emoji: '🗺️', grades: [10], label: () => '地理総合' },
+        { id: 'history', emoji: '🏺', grades: [10], label: () => '歴史総合' },
+        { id: 'civics', emoji: '⚖️', grades: [11], label: () => '公共' },
+        { id: 'english', emoji: '🔤', grades: span(3, 10), label: grade => HIGH_NAMES.english[grade] || '英語' },
+        { id: 'info', emoji: '💻', grades: [10], label: () => '情報I' },
         { id: 'life', emoji: '🌻', grades: [1, 2], label: () => '生活' },
     ];
     /** 公開しているコース。ファイルは school/courses/<id>.js */
     const COURSES = GRADES.flatMap((name, grade) => SUBJECTS
-        .filter(({ grades: [first, last] }) => grade >= first && grade <= last)
+        .filter(({ grades }) => grades.includes(grade))
         .map(subject => `${subject.id}-${grade}`));
 
     // ---- 乱数 ----
@@ -104,6 +110,26 @@
     }).join('') || '0';
     /** ほかの答えと重ならない、まちがいの候補を 3 つまで選ぶ */
     const others = (answer, candidates) => [...new Set(candidates.map(String))].filter(c => c !== String(answer)).slice(0, 3);
+    /** まちがいの候補が答えと重なってもよい、選ぶ問題 */
+    const pick = (text, answer, wrongs, why, fig) => choice(text, answer, others(answer, wrongs), why, fig);
+
+    /** 高校の数学で使う道具 */
+    const algebra = (() => {
+        const nonZero = (random, max) => random.int(1, max) * random.pick([1, -1]);
+        const quad = (a, b, c) => poly([[a, 'x²'], [b, 'x'], [c, '']]);
+        const linear = (a, b) => poly([[a, 'x'], [b, '']]);
+        /** 約分した分数。負の数はマイナスを前に出す */
+        const rat = (top, bottom) => {
+            const g = gcd(Math.abs(top), Math.abs(bottom)) * Math.sign(bottom); const [p, q] = [top / g, bottom / g];
+            return q === 1 ? signed(p) : `${p < 0 ? '−' : ''}[${Math.abs(p)}/${q}]`;
+        };
+        /** 答えが分数の、選ぶ問題。足りないまちがいは近い分数でおぎなう */
+        const ratio = (text, [top, bottom], wrongs, why, fig) => pick(text, rat(top, bottom), [...wrongs, [top + 1, bottom + 1], [top + 1, bottom + 2], [bottom - top + 2, bottom + 3]].map(([p, q]) => rat(p, q)), why, fig);
+        const factorial = n => (n < 2 ? 1 : n * factorial(n - 1));
+        const permute = (n, r) => factorial(n) / factorial(n - r);
+        const combine = (n, r) => permute(n, r) / factorial(r);
+        return { nonZero, quad, linear, rat, ratio, factorial, permute, combine };
+    })();
 
     /**
      * 用語の表から、「説明 → 用語」と「用語 → 説明」の両方の問題を作る。まちがいの候補は、同じ表のほかの行から選ぶ
@@ -239,7 +265,7 @@
         ['方', before => (/([りちきみしびぎえけせれめ]|使い)$/.test(before) ? 'かた' : 'ほう')],
         ['間', before => (/[分秒週年日時]$/.test(before) ? 'かん' : 'あいだ')],
         ['中', (before, next) => (/^[123]/.test(next) || /回$/.test(before) ? 'ちゅう' : /[日年]$/.test(before) ? 'じゅう' : 'なか')],
-        ['数', (before, next) => (/(わる|ける|れる)$/.test(before) || /^[IABC]/.test(next) ? 'すう' : /^え/.test(next) ? 'かぞ' : 'かず')],
+        ['数', (before, next) => (/(わる|ける|れる|けた)$/.test(before) || /^[IABC]/.test(next) ? 'すう' : /^え/.test(next) ? 'かぞ' : 'かず')],
         ['月', before => (/か$/.test(before) ? 'げつ' : 'つき')],
         ['体', before => (/えき$/.test(before) ? 'たい' : 'からだ')],
         ['形', before => (/(ひし|おうぎ)$/.test(before) ? 'がた' : 'かたち')],
@@ -251,7 +277,12 @@
         ['位', before => (/\d$/.test(before) ? 'い' : 'くらい')],
         ['後', before => (/([分秒時日週年月間応国]|その)$/.test(before) ? 'ご' : 'あと')],
         ['何', (before, next) => (/^[a-zA-Zペ]/.test(next) ? 'なん' : null)],
-        ['人', () => 'ひと'], ['日', () => 'ひ'], ['年', () => 'とし'], ['時', () => 'とき'], ['回', before => (/[a-zₐ-ₜ] ?$/.test(before) ? 'かい' : 'まわ')], ['本', () => 'ほん'],
+        ['金', before => (/お$/.test(before) ? 'かね' : null)],
+        ['国', before => (/[\d数何両]か$/.test(before) ? 'こく' : null)],
+        ['罪', before => (/えん$/.test(before) ? 'ざい' : null)],
+        ['波', before => (/[PS]$/.test(before) ? 'は' : null)],
+        ['額', before => (/[たる]$/.test(before) ? 'がく' : null)],
+        ['人', before => (/[百千万億]$/.test(before) ? 'にん' : 'ひと')], ['日', () => 'ひ'], ['年', () => 'とし'], ['時', () => 'とき'], ['回', before => (/[a-zₐ-ₜ] ?$/.test(before) ? 'かい' : 'まわ')], ['本', () => 'ほん'],
     ]);
     /** 前のことばを見て読みを決める */
     function readingByContext(word, before, next) {
@@ -291,7 +322,7 @@
     /** 記号つきの文章を、意味のあるかたまりに分ける */
     function parse(text) {
         const tokens = [];
-        const pattern = /\{([^|{}]+)\|([^{}]+)\}|\[([^[\]/]+)\/([^[\]/]+)\]|(\*\*)|(\n)|√(?:(\d+)|\{([^{}]+)\})|([_^])\{([^{}]+)\}/g;
+        const pattern = /\{([^|{}]+)\|([^{}]+)\}|\[([^[\]/]+)\/([^[\]/]+)\]|(\*\*)|(\n)|√(?:(\d+)|\{([^{}]+)\})|([_^])\{([^{}]+)\}|([A-Z]{2}|[A-Za-z0])\u20D7/g;
         let bold = false;
         let last = 0;
         const plain = s => { if (s) splitReadings(s).forEach(p => tokens.push({ ...p, bold })); };
@@ -302,6 +333,7 @@
             else if (m[5]) bold = !bold;
             else if (m[7] || m[8]) tokens.push({ text: `√${m[7] || m[8]}`, root: true, bold });
             else if (m[9]) tokens.push({ text: m[10], script: m[9] === '^' ? 'sup' : 'sub', bold });
+            else if (m[11]) tokens.push({ text: m[11], vector: true, bold });
             else tokens.push({ br: true });
             last = m.index + m[0].length;
         }
@@ -331,6 +363,10 @@
                 body.className = 'root-body';
                 body.textContent = token.text.slice(1);
                 node.append('√', body);
+            } else if (token.vector) {
+                node = document.createElement('span');
+                node.className = 'vector';
+                node.textContent = token.text;
             } else if (token.script) {
                 node = document.createElement(token.script);
                 node.textContent = token.text;
@@ -357,7 +393,7 @@
     const plainText = text => parse(String(text)).map(t => (t.br ? ' ' : t.top ? `${t.top}/${t.bottom}` : t.text)).join('');
     /** 読み上げ用の文章。絵文字は、名前を読むと答えが分かってしまうことがあるので読まない */
     const speechText = text => parse(String(text).replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, ''))
-        .map(t => (t.br ? '。' : t.top ? `${t.bottom}ぶんの${t.top}` : t.secret ? 'この漢字' : t.script === 'sup' ? `の${t.text}じょう` : t.ruby || t.text)).join('')
+        .map(t => (t.br ? '。' : t.top ? `${t.bottom}ぶんの${t.top}` : t.secret ? 'この漢字' : t.script === 'sup' ? `の${t.text}じょう` : t.vector ? `ベクトル${t.text}` : t.ruby || t.text)).join('')
         .replace(/(^|[(=、。×÷+])−(?=[\da-z√(])/g, '$1マイナス')
         .replace(/×/g, 'かける').replace(/÷/g, 'わる')
         .replace(/²/g, 'の2じょう').replace(/³/g, 'の3じょう').replace(/√/g, 'ルート')
@@ -370,7 +406,7 @@
     const getCourse = id => registered.get(id);
 
     const SchoolKit = {
-        GRADES, SUBJECTS, COURSES, R, round, choice, number, numbers, order, gcd, frac, fraction, signed, paren, poly, others, terms, quiz, timeline, withPassage, say, listen, english, kanjiUnit, wordQuestions, makeQuestion, createDealer,
+        GRADES, SUBJECTS, COURSES, R, round, choice, number, numbers, order, gcd, frac, fraction, signed, paren, poly, others, pick, algebra, terms, quiz, timeline, withPassage, say, listen, english, kanjiUnit, wordQuestions, makeQuestion, createDealer,
         setReader, splitReadings, parse, fill, plainText, speechText, register, getCourse,
     };
     if (typeof window !== 'undefined') window.SchoolKit = SchoolKit;
