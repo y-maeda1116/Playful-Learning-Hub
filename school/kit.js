@@ -28,8 +28,11 @@
         { id: 'japanese', emoji: '📖', grades: [1, 9], label: () => '国語' },
         { id: 'math', emoji: '🔢', grades: [1, 10], label: grade => HIGH_MATH[grade] || (grade >= 7 ? '数学' : '算数') },
         { id: 'science', emoji: '🔬', grades: [3, 9], label: () => '理科' },
+        { id: 'chemistry', emoji: '⚗️', grades: [10, 10], label: () => '化学基礎' },
+        { id: 'biology', emoji: '🧬', grades: [10, 10], label: () => '生物基礎' },
         { id: 'social', emoji: '🗾', grades: [3, 9], label: () => '社会' },
         { id: 'english', emoji: '🔤', grades: [3, 9], label: () => '英語' },
+        { id: 'info', emoji: '💻', grades: [10, 10], label: () => '情報I' },
         { id: 'life', emoji: '🌻', grades: [1, 2], label: () => '生活' },
     ];
     /** 公開しているコース。ファイルは school/courses/<id>.js */
@@ -94,6 +97,30 @@
     }).join('') || '0';
     /** ほかの答えと重ならない、まちがいの候補を 3 つまで選ぶ */
     const others = (answer, candidates) => [...new Set(candidates.map(String))].filter(c => c !== String(answer)).slice(0, 3);
+
+    /**
+     * 用語の表から、「説明 → 用語」と「用語 → 説明」の両方の問題を作る。まちがいの候補は、同じ表のほかの行から選ぶ
+     * list は [用語, 説明, ひとこと] の並び（4 行以上。ひとことは省略できる）
+     */
+    const terms = list => {
+        const ask = (from, to, question) => R => {
+            const row = R.pick(list);
+            const wrongs = R.shuffle([...new Set(list.filter(other => other[from] !== row[from]).map(other => other[to]))].filter(value => value !== row[to])).slice(0, 3);
+            return choice(question(row[from]), row[to], wrongs, row[2] || `**${row[0]}** … ${row[1]}`);
+        };
+        const toTerm = ask(1, 0, clue => `${clue}\nこれは何？`);
+        return [toTerm, toTerm, toTerm, ask(0, 1, term => `**${term}** の説明として正しいのは？`)];
+    };
+    /** [問い, 答え, ひとこと] の表から 1 つ出す。まちがいの候補は、同じ表のほかの答えから選ぶ */
+    const quiz = (list, question = clue => clue) => R => {
+        const [clue, answer, why] = R.pick(list);
+        return choice(question(clue), answer, R.shuffle([...new Set(list.map(row => row[1]))].filter(other => other !== answer)).slice(0, 3), why || `${clue} … **${answer}**`);
+    };
+    /** できごとを 4 つ選んで、古い順に並べる。list は [年, できごと] の並び */
+    const timeline = list => R => {
+        const picked = [...new Map(R.shuffle(list).map(event => [event[0], event])).values()].slice(0, 4).sort((a, b) => a[0] - b[0]);
+        return order('古い順に並べると？', picked.map(event => event[1]), picked.map(([year, event]) => `${year}年 ${event}`).join('\n'));
+    };
 
     /** 読む文章（passage）を、問題の上に付ける */
     const withPassage = (passage, questions) => questions.map(q => ({ ...q, passage }));
@@ -312,7 +339,7 @@
     const getCourse = id => registered.get(id);
 
     const SchoolKit = {
-        GRADES, SUBJECTS, COURSES, R, round, choice, number, numbers, order, gcd, frac, fraction, signed, paren, poly, others, withPassage, say, listen, kanjiUnit, wordQuestions, makeQuestion, createDealer,
+        GRADES, SUBJECTS, COURSES, R, round, choice, number, numbers, order, gcd, frac, fraction, signed, paren, poly, others, terms, quiz, timeline, withPassage, say, listen, kanjiUnit, wordQuestions, makeQuestion, createDealer,
         setReader, splitReadings, parse, fill, plainText, speechText, register, getCourse,
     };
     if (typeof window !== 'undefined') window.SchoolKit = SchoolKit;

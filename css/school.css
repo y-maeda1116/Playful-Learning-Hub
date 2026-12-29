@@ -11,6 +11,9 @@
 .subject-japanese { --subject: #b03a55; --subject-pale: #fceef1; }
 .subject-social { --subject: #a35a00; --subject-pale: #fdf3e4; }
 .subject-english { --subject: #6b4bab; --subject-pale: #f2edfb; }
+.subject-chemistry { --subject: #0f766e; --subject-pale: #e3f5f3; }
+.subject-biology { --subject: #3f7a1f; --subject-pale: #edf6e6; }
+.subject-info { --subject: #475569; --subject-pale: #eef1f5; }
 .subject-life { --subject: #7a6200; --subject-pale: #fbf6dc; }
 
 /* 学年と教科、ユニットの一覧 */
@@ -133,6 +136,19 @@
 
 /* 根号。√ の横線を、数字の上までのばす */
 .root { white-space: nowrap; }
+#school sup, #school sub { font-size: 0.7em; line-height: 0; }
+.fig-code {
+    display: inline-block;
+    max-width: 100%;
+    margin: 0;
+    padding: 0.8rem 1rem;
+    overflow-x: auto;
+    border-radius: 8px;
+    background: #1f2937;
+    color: #f3f4f6;
+    font: 1rem/1.6 ui-monospace, Consolas, Menlo, monospace;
+    text-align: left;
+}
 .root .root-body { border-top: 0.09em solid currentcolor; padding: 0 0.08em; }
 
 /* 答え方 */
