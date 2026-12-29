@@ -25,20 +25,22 @@
     /** 高校は、学年ではなく科目で分かれている。一般的な履修順で学年に割り当て、科目名を見せる */
     /** 高校の科目名。のっていない学年は、教科名をそのまま使う */
     const HIGH_NAMES = {
-        japanese: { 10: '現代の国語・言語文化', 11: '論理国語・文学国語・古典' },
-        math: { 10: '数学I・A', 11: '数学II・B・ベクトル' },
-        english: { 10: '英語コミュニケーションI', 11: '英語コミュニケーションII' },
+        japanese: { 10: '現代の国語・言語文化', 11: '論理国語・文学国語・古典', 12: '論理国語・文学国語・古典' },
+        math: { 10: '数学I・A', 11: '数学II・B・ベクトル', 12: '数学III・C' },
+        english: { 10: '英語コミュニケーションI', 11: '英語コミュニケーションII', 12: '英語コミュニケーションIII' },
     };
+    /** 「基礎」の付く科目を学んだあと、高3で「物理」「化学」「生物」を学ぶ */
+    const basic = name => grade => (grade === 12 ? name : `${name}基礎`);
     /** first から last までの学年 */
     const span = (first, last) => GRADES.map((_, grade) => grade).filter(grade => grade >= first && grade <= last);
     /** 教科。どの学年でも、この順番にならべる。grades は、コースがある学年 */
     const SUBJECTS = [
         { id: 'japanese', emoji: '📖', grades: span(1, 11), label: grade => HIGH_NAMES.japanese[grade] || '国語' },
-        { id: 'math', emoji: '🔢', grades: span(1, 11), label: grade => HIGH_NAMES.math[grade] || (grade >= 7 ? '数学' : '算数') },
+        { id: 'math', emoji: '🔢', grades: span(1, 12), label: grade => HIGH_NAMES.math[grade] || (grade >= 7 ? '数学' : '算数') },
         { id: 'science', emoji: '🔬', grades: span(3, 9), label: () => '理科' },
-        { id: 'physics', emoji: '🚗', grades: [11], label: () => '物理基礎' },
-        { id: 'chemistry', emoji: '⚗️', grades: [10], label: () => '化学基礎' },
-        { id: 'biology', emoji: '🧬', grades: [10], label: () => '生物基礎' },
+        { id: 'physics', emoji: '🚗', grades: [11, 12], label: basic('物理') },
+        { id: 'chemistry', emoji: '⚗️', grades: [10, 12], label: basic('化学') },
+        { id: 'biology', emoji: '🧬', grades: [10, 12], label: basic('生物') },
         { id: 'earth', emoji: '🌏', grades: [11], label: () => '地学基礎' },
         { id: 'social', emoji: '🗾', grades: span(3, 9), label: () => '社会' },
         { id: 'geography', emoji: '🗺️', grades: [10], label: () => '地理総合' },
