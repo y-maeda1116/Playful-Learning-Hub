@@ -61,7 +61,7 @@ describe('コースの内容', () => {
         [3, 4, 5, 6, 7, 8, 9].forEach(grade => expect(subjectsOf(grade)).toEqual(['japanese', 'math', 'science', 'social', 'english']));
         expect(subjectsOf(10)).toEqual(['japanese', 'math', 'chemistry', 'biology', 'geography', 'history', 'english', 'info']);
         expect(subjectsOf(11)).toEqual(['japanese', 'math', 'physics', 'earth', 'civics', 'english']);
-        expect(subjectsOf(12)).toEqual(['math', 'physics', 'chemistry', 'biology']);
+        expect(subjectsOf(12)).toEqual(['math', 'physics', 'chemistry', 'biology', 'geography', 'japan', 'world', 'politics']);
     });
 
     test.each(courses.map(c => [c.id, c]))('%s: ユニットの名前が重ならず、必要なものがそろっている', (id, course) => {
@@ -362,6 +362,7 @@ describe('ふりがな', () => {
         ['1人と3人', ['ひとり', 'にん']], ['読み方と東の方', ['よ', 'かた', 'ひがし', 'ほう']], ['大きい', ['おお']], ['わる数と大きな数', ['すう', 'おお', 'かず']],
         ['10日と3日', ['とおか', 'みっか']], ['3の2乗、馬に乗る', ['じょう', 'うま', 'の']], ['たし算と計算', ['ざん', 'けいさん']], ['角をはかり、角を曲がる', ['かく', 'かどをま']],
         ['動詞の後とその後、5秒後', ['どうし', 'あと', 'ご', 'びょうご']], ['約束を尊重する', ['やくそく', 'そんちょう']], ['中1の夏と箱の中', ['ちゅう', 'なつ', 'はこ', 'なか']],
+        ['キリスト教とイギリス人', ['きょう', 'じん']], ['ナイル川とハワイ島', ['がわ', 'とう']], ['前334年と19世', ['ぜん', 'ねん', 'せい']],
     ])('%s の読み', (text, expected) => {
         expect(readings(text)).toEqual(expected);
     });
@@ -393,6 +394,25 @@ describe('ふりがな', () => {
         expect(vector.textContent).toBe('2a+tAB');
         expect(Kit.speechText('a\u20D7·b\u20D7')).toContain('ベクトルa');
         expect(Kit.speechText('−3x²−(−5)×√2')).toBe('マイナス3xの2じょうひく(マイナス5)かけるルート2');
+    });
+});
+
+describe('年表', () => {
+    const events = [[1453, 'う'], [-264, 'い'], [-509, 'あ'], [2001, 'え']];
+
+    test('できごとを古い順に並べる。紀元前は「前」を付ける', () => {
+        const question = Kit.timeline(events)(Kit.R);
+        expect(question.items).toEqual(['あ', 'い', 'う', 'え']);
+        expect(question.why.split('\n')).toEqual(['前509年 あ', '前264年 い', '1453年 う', '2001年 え']);
+    });
+
+    test('スライダーで選んだできごとの年と説明を見せる', () => {
+        const { sliders: [slider], draw } = Kit.walk(events, ['一', '二', '三', '四']);
+        expect(slider.max).toBe(3);
+        expect(slider.show(1)).toBe('前264年');
+        const { fig, text } = draw(Figures, 2);
+        expect(text).toBe('三');
+        expect([...fig.querySelectorAll('[font-weight="700"]')].map(t => t.textContent)).toEqual(['あ']);
     });
 });
 
