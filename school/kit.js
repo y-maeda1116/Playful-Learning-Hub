@@ -35,7 +35,7 @@
     const span = (first, last) => GRADES.map((_, grade) => grade).filter(grade => grade >= first && grade <= last);
     /** 教科。どの学年でも、この順番にならべる。grades は、コースがある学年 */
     const SUBJECTS = [
-        { id: 'japanese', emoji: '📖', grades: span(1, 11), label: grade => HIGH_NAMES.japanese[grade] || '国語' },
+        { id: 'japanese', emoji: '📖', grades: span(1, 12), label: grade => HIGH_NAMES.japanese[grade] || '国語' },
         { id: 'math', emoji: '🔢', grades: span(1, 12), label: grade => HIGH_NAMES.math[grade] || (grade >= 7 ? '数学' : '算数') },
         { id: 'science', emoji: '🔬', grades: span(3, 9), label: () => '理科' },
         { id: 'physics', emoji: '🚗', grades: [11, 12], label: basic('物理') },
@@ -49,7 +49,7 @@
         { id: 'world', emoji: '🏛️', grades: [12], label: () => '世界史探究' },
         { id: 'civics', emoji: '⚖️', grades: [11], label: () => '公共' },
         { id: 'politics', emoji: '📈', grades: [12], label: () => '政治・経済' },
-        { id: 'english', emoji: '🔤', grades: span(3, 11), label: grade => HIGH_NAMES.english[grade] || '英語' },
+        { id: 'english', emoji: '🔤', grades: span(3, 12), label: grade => HIGH_NAMES.english[grade] || '英語' },
         { id: 'info', emoji: '💻', grades: [10], label: () => '情報I' },
         { id: 'life', emoji: '🌻', grades: [1, 2], label: () => '生活' },
     ];

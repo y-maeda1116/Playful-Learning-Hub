@@ -77,7 +77,7 @@ High school is organised by subject rather than by grade, so each course shows i
 |---|---|
 | 10th (高1) | Japanese (現代の国語・言語文化): 18 units / Math I・A (数学I・A): 22 units / Basic Chemistry (化学基礎): 13 units / Basic Biology (生物基礎): 12 units / Geography (地理総合): 13 units / Modern History (歴史総合): 15 units / English Communication I (英語コミュニケーションI): 16 units / Informatics I (情報I): 12 units |
 | 11th (高2) | Japanese (論理国語・文学国語・古典): 18 units / Math II・B・Vectors (数学II・B・ベクトル): 26 units / Basic Physics (物理基礎): 13 units / Basic Earth Science (地学基礎): 12 units / Public (公共): 14 units / English Communication II (英語コミュニケーションII): 15 units |
-| 12th (高3) | Math III・C (数学III・C): 16 units / Physics (物理): 16 units / Chemistry (化学): 14 units / Biology (生物): 14 units / Geography (地理探究): 15 units / Japanese History (日本史探究): 16 units / World History (世界史探究): 17 units / Politics & Economics (政治・経済): 15 units |
+| 12th (高3) | Japanese (論理国語・文学国語・古典探究): 16 units / Math III・C (数学III・C): 16 units / Physics (物理): 16 units / Chemistry (化学): 14 units / Biology (生物): 14 units / Geography (地理探究): 15 units / Japanese History (日本史探究): 16 units / World History (世界史探究): 17 units / Politics & Economics (政治・経済): 15 units / English Communication III (英語コミュニケーションIII): 15 units |
 
 To add a course:
 
