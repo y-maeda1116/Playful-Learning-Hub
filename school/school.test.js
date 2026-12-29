@@ -15,6 +15,7 @@ const courses = [
     require('./courses/math-5.js'), require('./courses/science-5.js'), require('./courses/japanese-5.js'), require('./courses/social-5.js'), require('./courses/english-5.js'),
     require('./courses/math-6.js'), require('./courses/science-6.js'), require('./courses/japanese-6.js'), require('./courses/social-6.js'), require('./courses/english-6.js'),
     require('./courses/math-7.js'), require('./courses/math-8.js'), require('./courses/math-9.js'), require('./courses/science-7.js'), require('./courses/japanese-7.js'), require('./courses/social-7.js'), require('./courses/english-7.js'), require('./courses/science-8.js'), require('./courses/social-8.js'), require('./courses/japanese-8.js'), require('./courses/english-8.js'), require('./courses/science-9.js'), require('./courses/social-9.js'), require('./courses/japanese-9.js'), require('./courses/english-9.js'),
+    require('./courses/math-10.js'),
 ];
 const units = courses.flatMap(course => course.units.map(unit => ({ name: `${course.id}/${unit.id}`, course, unit })));
 const HAN = /\p{Script=Han}/u;
@@ -67,6 +68,7 @@ describe('コースの内容', () => {
         const subjectsOf = grade => Kit.COURSES.filter(id => id.endsWith(`-${grade}`)).map(id => id.split('-')[0]);
         [1, 2].forEach(grade => expect(subjectsOf(grade)).toEqual(['japanese', 'math', 'life']));
         [3, 4, 5, 6, 7, 8, 9].forEach(grade => expect(subjectsOf(grade)).toEqual(['japanese', 'math', 'science', 'social', 'english']));
+        expect(subjectsOf(10)).toEqual(['math']);
     });
 
     test.each(courses.map(c => [c.id, c]))('%s: ユニットの名前が重ならず、必要なものがそろっている', (id, course) => {
@@ -230,8 +232,8 @@ function evaluate(expression, values) {
     return result;
 }
 
-describe('中学数学の答えを、代入してたしかめる', () => {
-    const all = units.filter(u => /^math-[789]$/.test(u.course.id))
+describe('中学・高校の数学の答えを、代入してたしかめる', () => {
+    const all = units.filter(u => /^math-([789]|10)$/.test(u.course.id))
         .flatMap(({ unit, name }) => [...lessonQuestions(unit), ...unit.questions.flatMap(source => samples(source, 120))].map(q => ({ q, name })));
     const VALUES = [{ x: 1.7, y: -2.3, a: 0.9, b: 3.1 }, { x: -4.2, y: 1.3, a: 2.6, b: -0.7 }, { x: 5.3, y: 2.9, a: -1.4, b: 1.9 }];
     const same = (left, right) => VALUES.every(v => Math.abs(evaluate(left, v) - evaluate(right, v)) < 1e-6 * Math.max(1, Math.abs(evaluate(left, v))));
@@ -390,6 +392,7 @@ describe('ふりがな', () => {
         expect(p.textContent).toContain('<b>');
         expect(Kit.speechText('[1/2]×3 = □')).toBe('2ぶんの1かける3 は しかく');
         // 根号の横線は、数字の上だけに付ける
+        expect(Kit.fill(document.createElement('p'), 'a_{n+1}=2^{n}').innerHTML).toBe('a<sub>n+1</sub>=2<sup>n</sup>');
         const root = Kit.fill(document.createElement('p'), '2√15+[√3/3]');
         expect([...root.querySelectorAll('.root-body')].map(b => b.textContent)).toEqual(['15', '3']);
         expect(Kit.speechText('−3x²−(−5)×√2')).toBe('マイナス3xの2じょうひく(マイナス5)かけるルート2');
