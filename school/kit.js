@@ -22,16 +22,23 @@
     // ---- 学年と教科 ----
     const GRADES = ['', '小1', '小2', '小3', '小4', '小5', '小6', '中1', '中2', '中3', '高1', '高2', '高3'];
     /** 高校は、学年ではなく科目で分かれている。一般的な履修順で学年に割り当て、科目名を見せる */
-    const HIGH_MATH = { 10: '数学I・A' };
+    /** 高校の科目名。のっていない学年は、教科名をそのまま使う */
+    const HIGH_NAMES = {
+        japanese: { 10: '現代の国語・言語文化' },
+        math: { 10: '数学I・A' },
+        english: { 10: '英語コミュニケーションI' },
+    };
     /** 教科。どの学年でも、この順番にならべる。grades は、コースがある学年（はじめとおわり） */
     const SUBJECTS = [
-        { id: 'japanese', emoji: '📖', grades: [1, 9], label: () => '国語' },
-        { id: 'math', emoji: '🔢', grades: [1, 10], label: grade => HIGH_MATH[grade] || (grade >= 7 ? '数学' : '算数') },
+        { id: 'japanese', emoji: '📖', grades: [1, 10], label: grade => HIGH_NAMES.japanese[grade] || '国語' },
+        { id: 'math', emoji: '🔢', grades: [1, 10], label: grade => HIGH_NAMES.math[grade] || (grade >= 7 ? '数学' : '算数') },
         { id: 'science', emoji: '🔬', grades: [3, 9], label: () => '理科' },
         { id: 'chemistry', emoji: '⚗️', grades: [10, 10], label: () => '化学基礎' },
         { id: 'biology', emoji: '🧬', grades: [10, 10], label: () => '生物基礎' },
         { id: 'social', emoji: '🗾', grades: [3, 9], label: () => '社会' },
-        { id: 'english', emoji: '🔤', grades: [3, 9], label: () => '英語' },
+        { id: 'geography', emoji: '🗺️', grades: [10, 10], label: () => '地理総合' },
+        { id: 'history', emoji: '🏺', grades: [10, 10], label: () => '歴史総合' },
+        { id: 'english', emoji: '🔤', grades: [3, 10], label: grade => HIGH_NAMES.english[grade] || '英語' },
         { id: 'info', emoji: '💻', grades: [10, 10], label: () => '情報I' },
         { id: 'life', emoji: '🌻', grades: [1, 2], label: () => '生活' },
     ];
@@ -127,6 +134,30 @@
     /** 英語の音を付ける。listen なら、文字を見せずに聞きとる問題になる */
     const say = (english, q) => ({ ...q, say: english });
     const listen = (english, q) => ({ ...q, say: english, listen: true });
+    /** 英語の問題を、表から作る（高校で使う） */
+    const english = {
+        /** items は [空所 _ のある英文, 答え, まちがい, 日本語, ひとこと] */
+        fillIn: items => r => {
+            const [text, answer, wrongs, ja, why] = r.pick(items);
+            const whole = text.replace('_', answer === '×' ? '' : answer).replace(/ {2,}/g, ' ');
+            return say(whole, choice(`「${ja}」\n**${text.replace('_', '（\u3000\u3000）')}**`, answer, wrongs, `${why}\n${whole}`));
+        },
+        /** items は [| で区切った英文, 日本語, ひとこと]。単語を並べかえる */
+        arrange: items => r => {
+            const [text, ja, why] = r.pick(items);
+            return say(text.replace(/\|/g, ' '), order(`「${ja}」\n英語の順に並べよう。`, text.split('|'), why));
+        },
+        /** items は [英文, 日本語]。聞いて意味を選ぶ */
+        hear: items => r => {
+            const [text, ja] = r.pick(items);
+            return listen(text, choice('英語を聞いて、合う意味を選ぼう。', ja, r.shuffle(items.filter(item => item[1] !== ja)).slice(0, 3).map(item => item[1]), `**${text}** … ${ja}`));
+        },
+        /** items は [英文, 正しい意味, まちがい, ひとこと]。意味を読みとる */
+        meaning: items => r => {
+            const [text, answer, wrongs, why] = r.pick(items);
+            return say(text, choice(`**${text}**\n意味は？`, answer, wrongs, why));
+        },
+    };
 
     /**
      * 漢字のユニットを作る
@@ -339,7 +370,7 @@
     const getCourse = id => registered.get(id);
 
     const SchoolKit = {
-        GRADES, SUBJECTS, COURSES, R, round, choice, number, numbers, order, gcd, frac, fraction, signed, paren, poly, others, terms, quiz, timeline, withPassage, say, listen, kanjiUnit, wordQuestions, makeQuestion, createDealer,
+        GRADES, SUBJECTS, COURSES, R, round, choice, number, numbers, order, gcd, frac, fraction, signed, paren, poly, others, terms, quiz, timeline, withPassage, say, listen, english, kanjiUnit, wordQuestions, makeQuestion, createDealer,
         setReader, splitReadings, parse, fill, plainText, speechText, register, getCourse,
     };
     if (typeof window !== 'undefined') window.SchoolKit = SchoolKit;

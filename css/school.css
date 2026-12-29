@@ -14,6 +14,8 @@
 .subject-chemistry { --subject: #0f766e; --subject-pale: #e3f5f3; }
 .subject-biology { --subject: #3f7a1f; --subject-pale: #edf6e6; }
 .subject-info { --subject: #475569; --subject-pale: #eef1f5; }
+.subject-geography { --subject: #b45309; --subject-pale: #fdf1e0; }
+.subject-history { --subject: #9a3412; --subject-pale: #fbeae3; }
 .subject-life { --subject: #7a6200; --subject-pale: #fbf6dc; }
 
 /* 学年と教科、ユニットの一覧 */
