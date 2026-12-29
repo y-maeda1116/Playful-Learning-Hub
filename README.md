@@ -71,6 +71,12 @@ The website is structured by age group, and each page bundles several games that
 | 8th (中2) | 16 units | 14 units | 17 units | 17 units | 14 units | – |
 | 9th (中3) | 16 units | 15 units | 20 units | 21 units | 14 units | – |
 
+High school is organised by subject rather than by grade, so each course shows its subject name. The grade is the usual one; schools differ.
+
+| Grade | Courses |
+|---|---|
+| 10th (高1) | Math I・A (数学I・A): 22 units |
+
 To add a course:
 
 1.  Create `school/courses/<subject>-<grade>.js` (for example `math-5.js`; copy the shape of an existing one). Questions are plain objects or functions that build a new question from random numbers.

@@ -8,7 +8,11 @@
  * - [3/5]      … 分数を縦に並べて見せる
  * - √12        … 数字の上まで線をのばした根号で見せる
  * - **ことば** … 太字
+ * - √{x+1}   … 式の上まで線をのばした根号で見せる
+ * - x^{n+1}  … 右上に小さく書く
+ * - a_{n+1}  … 右下に小さく書く
  * - それ以外の漢字は FURIGANA（school/furigana.js）の読みを、習っていない字にだけ付ける
+ *   高校では、{…|…} で決めたふりがなだけを見せる（「ぜんぶにふりがな」をえらぶと、すべてに付ける）
  */
 (function () {
     const isNode = typeof module !== 'undefined';
@@ -16,11 +20,13 @@
     const kanjiGrade = isNode ? require('./kanji-grades.js').kanjiGrade : window.kanjiGrade;
 
     // ---- 学年と教科 ----
-    const GRADES = ['', '小1', '小2', '小3', '小4', '小5', '小6', '中1', '中2', '中3'];
+    const GRADES = ['', '小1', '小2', '小3', '小4', '小5', '小6', '中1', '中2', '中3', '高1', '高2', '高3'];
+    /** 高校は、学年ではなく科目で分かれている。一般的な履修順で学年に割り当て、科目名を見せる */
+    const HIGH_MATH = { 10: '数学I・A' };
     /** 教科。どの学年でも、この順番にならべる。grades は、コースがある学年（はじめとおわり） */
     const SUBJECTS = [
         { id: 'japanese', emoji: '📖', grades: [1, 9], label: () => '国語' },
-        { id: 'math', emoji: '🔢', grades: [1, 9], label: grade => (grade >= 7 ? '数学' : '算数') },
+        { id: 'math', emoji: '🔢', grades: [1, 10], label: grade => HIGH_MATH[grade] || (grade >= 7 ? '数学' : '算数') },
         { id: 'science', emoji: '🔬', grades: [3, 9], label: () => '理科' },
         { id: 'social', emoji: '🗾', grades: [3, 9], label: () => '社会' },
         { id: 'english', emoji: '🔤', grades: [3, 9], label: () => '英語' },
@@ -159,7 +165,8 @@
     const state = { grade: 7, all: false };
     /** ふりがなの付け方を決める。grade: 今の学年、all: 習った字にも付けるか */
     const setReader = options => Object.assign(state, options);
-    const needsRuby = word => [...word].some(c => HAN.test(c) && (state.all || kanjiGrade(c) >= Math.min(state.grade, 7)));
+    const HIGH_SCHOOL = 10;
+    const needsRuby = ({ text: word, given }) => (given || state.all || state.grade < HIGH_SCHOOL) && [...word].some(c => HAN.test(c) && (given || state.all || kanjiGrade(c) >= Math.min(state.grade, 7)));
 
     const DAYS = ['', 'いちにち', 'ふつか', 'みっか', 'よっか', 'いつか', 'むいか', 'なのか', 'ようか', 'ここのか', 'とおか'];
     /** 数につけることばの読み。前の数の最後の数字で変わるものは関数にする */
@@ -173,8 +180,8 @@
     const CONTEXTS = new Map([
         ['方', before => (/([りちきみしびぎえけせれめ]|使い)$/.test(before) ? 'かた' : 'ほう')],
         ['間', before => (/[分秒週年日時]$/.test(before) ? 'かん' : 'あいだ')],
-        ['中', (before, next) => (/^[123]/.test(next) ? 'ちゅう' : /[日年]$/.test(before) ? 'じゅう' : 'なか')],
-        ['数', before => (/(わる|ける|れる)$/.test(before) ? 'すう' : 'かず')],
+        ['中', (before, next) => (/^[123]/.test(next) || /回$/.test(before) ? 'ちゅう' : /[日年]$/.test(before) ? 'じゅう' : 'なか')],
+        ['数', (before, next) => (/(わる|ける|れる)$/.test(before) || /^[IABC]/.test(next) ? 'すう' : /^え/.test(next) ? 'かぞ' : 'かず')],
         ['月', before => (/か$/.test(before) ? 'げつ' : 'つき')],
         ['体', before => (/えき$/.test(before) ? 'たい' : 'からだ')],
         ['形', before => (/(ひし|おうぎ)$/.test(before) ? 'がた' : 'かたち')],
@@ -186,7 +193,7 @@
         ['位', before => (/\d$/.test(before) ? 'い' : 'くらい')],
         ['後', before => (/([分秒時日週年月間応国]|その)$/.test(before) ? 'ご' : 'あと')],
         ['何', (before, next) => (/^[a-zA-Zペ]/.test(next) ? 'なん' : null)],
-        ['人', () => 'ひと'], ['日', () => 'ひ'], ['年', () => 'とし'], ['時', () => 'とき'], ['回', () => 'まわ'], ['本', () => 'ほん'],
+        ['人', () => 'ひと'], ['日', () => 'ひ'], ['年', () => 'とし'], ['時', () => 'とき'], ['回', before => (/[a-zₐ-ₜ] ?$/.test(before) ? 'かい' : 'まわ')], ['本', () => 'ほん'],
     ]);
     /** 前のことばを見て読みを決める */
     function readingByContext(word, before, next) {
@@ -226,16 +233,17 @@
     /** 記号つきの文章を、意味のあるかたまりに分ける */
     function parse(text) {
         const tokens = [];
-        const pattern = /\{([^|{}]+)\|([^{}]+)\}|\[([^[\]/]+)\/([^[\]/]+)\]|(\*\*)|(\n)|√(\d+)/g;
+        const pattern = /\{([^|{}]+)\|([^{}]+)\}|\[([^[\]/]+)\/([^[\]/]+)\]|(\*\*)|(\n)|√(?:(\d+)|\{([^{}]+)\})|([_^])\{([^{}]+)\}/g;
         let bold = false;
         let last = 0;
         const plain = s => { if (s) splitReadings(s).forEach(p => tokens.push({ ...p, bold })); };
         for (const m of text.matchAll(pattern)) {
             plain(text.slice(last, m.index));
-            if (m[1]) tokens.push(m[2] === '-' ? { text: m[1], secret: true, bold } : { text: m[1], ruby: m[2], bold });
+            if (m[1]) tokens.push(m[2] === '-' ? { text: m[1], secret: true, bold } : { text: m[1], ruby: m[2], given: state.grade >= HIGH_SCHOOL, bold });
             else if (m[3]) tokens.push({ top: m[3], bottom: m[4], bold });
             else if (m[5]) bold = !bold;
-            else if (m[7]) tokens.push({ text: `√${m[7]}`, root: true, bold });
+            else if (m[7] || m[8]) tokens.push({ text: `√${m[7] || m[8]}`, root: true, bold });
+            else if (m[9]) tokens.push({ text: m[10], script: m[9] === '^' ? 'sup' : 'sub', bold });
             else tokens.push({ br: true });
             last = m.index + m[0].length;
         }
@@ -265,7 +273,10 @@
                 body.className = 'root-body';
                 body.textContent = token.text.slice(1);
                 node.append('√', body);
-            } else if (token.ruby && needsRuby(token.text)) {
+            } else if (token.script) {
+                node = document.createElement(token.script);
+                node.textContent = token.text;
+            } else if (token.ruby && needsRuby(token)) {
                 node = document.createElement('ruby');
                 node.append(token.text);
                 const rt = document.createElement('rt');
@@ -288,7 +299,7 @@
     const plainText = text => parse(String(text)).map(t => (t.br ? ' ' : t.top ? `${t.top}/${t.bottom}` : t.text)).join('');
     /** 読み上げ用の文章。絵文字は、名前を読むと答えが分かってしまうことがあるので読まない */
     const speechText = text => parse(String(text).replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, ''))
-        .map(t => (t.br ? '。' : t.top ? `${t.bottom}ぶんの${t.top}` : t.secret ? 'この漢字' : t.ruby || t.text)).join('')
+        .map(t => (t.br ? '。' : t.top ? `${t.bottom}ぶんの${t.top}` : t.secret ? 'この漢字' : t.script === 'sup' ? `の${t.text}じょう` : t.ruby || t.text)).join('')
         .replace(/(^|[(=、。×÷+])−(?=[\da-z√(])/g, '$1マイナス')
         .replace(/×/g, 'かける').replace(/÷/g, 'わる')
         .replace(/²/g, 'の2じょう').replace(/³/g, 'の3じょう').replace(/√/g, 'ルート')
