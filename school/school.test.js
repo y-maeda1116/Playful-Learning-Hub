@@ -61,7 +61,7 @@ describe('コースの内容', () => {
         [3, 4, 5, 6, 7, 8, 9].forEach(grade => expect(subjectsOf(grade)).toEqual(['japanese', 'math', 'science', 'social', 'english']));
         expect(subjectsOf(10)).toEqual(['japanese', 'math', 'chemistry', 'biology', 'geography', 'history', 'english', 'info']);
         expect(subjectsOf(11)).toEqual(['japanese', 'math', 'physics', 'earth', 'civics', 'english']);
-        expect(subjectsOf(12)).toEqual(['math', 'physics', 'chemistry', 'biology', 'geography', 'japan', 'world', 'politics']);
+        expect(subjectsOf(12)).toEqual(['japanese', 'math', 'physics', 'chemistry', 'biology', 'geography', 'japan', 'world', 'politics', 'english']);
     });
 
     test.each(courses.map(c => [c.id, c]))('%s: ユニットの名前が重ならず、必要なものがそろっている', (id, course) => {
