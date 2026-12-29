@@ -15,7 +15,7 @@ const courses = [
     require('./courses/math-5.js'), require('./courses/science-5.js'), require('./courses/japanese-5.js'), require('./courses/social-5.js'), require('./courses/english-5.js'),
     require('./courses/math-6.js'), require('./courses/science-6.js'), require('./courses/japanese-6.js'), require('./courses/social-6.js'), require('./courses/english-6.js'),
     require('./courses/math-7.js'), require('./courses/math-8.js'), require('./courses/math-9.js'), require('./courses/science-7.js'), require('./courses/japanese-7.js'), require('./courses/social-7.js'), require('./courses/english-7.js'), require('./courses/science-8.js'), require('./courses/social-8.js'), require('./courses/japanese-8.js'), require('./courses/english-8.js'), require('./courses/science-9.js'), require('./courses/social-9.js'), require('./courses/japanese-9.js'), require('./courses/english-9.js'),
-    require('./courses/math-10.js'),
+    require('./courses/math-10.js'), require('./courses/chemistry-10.js'), require('./courses/biology-10.js'), require('./courses/info-10.js'),
 ];
 const units = courses.flatMap(course => course.units.map(unit => ({ name: `${course.id}/${unit.id}`, course, unit })));
 const HAN = /\p{Script=Han}/u;
@@ -46,7 +46,7 @@ function checkQuestion(q, name) {
         });
     }
     if (q.fig) expect(q.fig(Figures), q.text).toBeInstanceOf(Element);
-    expect(questionTexts(q).join(' '), name).not.toMatch(/undefined|NaN|null|Infinity/);
+    expect(questionTexts(q).join(' '), name).not.toMatch(/undefined|NaN(?![A-Z₀-₉])|null|Infinity/);
 }
 
 describe('学年別漢字配当表', () => {
@@ -68,7 +68,7 @@ describe('コースの内容', () => {
         const subjectsOf = grade => Kit.COURSES.filter(id => id.endsWith(`-${grade}`)).map(id => id.split('-')[0]);
         [1, 2].forEach(grade => expect(subjectsOf(grade)).toEqual(['japanese', 'math', 'life']));
         [3, 4, 5, 6, 7, 8, 9].forEach(grade => expect(subjectsOf(grade)).toEqual(['japanese', 'math', 'science', 'social', 'english']));
-        expect(subjectsOf(10)).toEqual(['math']);
+        expect(subjectsOf(10)).toEqual(['math', 'chemistry', 'biology', 'info']);
     });
 
     test.each(courses.map(c => [c.id, c]))('%s: ユニットの名前が重ならず、必要なものがそろっている', (id, course) => {
@@ -99,7 +99,7 @@ describe('コースの内容', () => {
                 labValues(slide.lab).forEach(values => {
                     const result = slide.lab.draw(Figures, ...values);
                     expect(result.fig).toBeInstanceOf(Element);
-                    expect(result.fig.outerHTML + result.text).not.toMatch(/undefined|NaN/);
+                    expect(result.fig.outerHTML + result.text).not.toMatch(/undefined|NaN(?![A-Z₀-₉])/);
                     expect(result.text).toBeTruthy();
                 });
             }

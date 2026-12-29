@@ -75,7 +75,7 @@ High school is organised by subject rather than by grade, so each course shows i
 
 | Grade | Courses |
 |---|---|
-| 10th (高1) | Math I・A (数学I・A): 22 units |
+| 10th (高1) | Math I・A (数学I・A): 22 units / Basic Chemistry (化学基礎): 13 units / Basic Biology (生物基礎): 12 units / Informatics I (情報I): 12 units |
 
 To add a course:
 
