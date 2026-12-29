@@ -19,6 +19,9 @@
 .subject-info { --subject: #475569; --subject-pale: #eef1f5; }
 .subject-geography { --subject: #b45309; --subject-pale: #fdf1e0; }
 .subject-history { --subject: #9a3412; --subject-pale: #fbeae3; }
+.subject-japan { --subject: #a1303d; --subject-pale: #fbecee; }
+.subject-world { --subject: #1f6f78; --subject-pale: #e5f3f4; }
+.subject-politics { --subject: #54478c; --subject-pale: #f0eefa; }
 .subject-life { --subject: #7a6200; --subject-pale: #fbf6dc; }
 
 /* 学年と教科、ユニットの一覧 */

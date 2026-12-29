@@ -43,9 +43,12 @@
         { id: 'biology', emoji: '🧬', grades: [10, 12], label: basic('生物') },
         { id: 'earth', emoji: '🌏', grades: [11], label: () => '地学基礎' },
         { id: 'social', emoji: '🗾', grades: span(3, 9), label: () => '社会' },
-        { id: 'geography', emoji: '🗺️', grades: [10], label: () => '地理総合' },
+        { id: 'geography', emoji: '🗺️', grades: [10, 12], label: grade => (grade === 12 ? '地理探究' : '地理総合') },
         { id: 'history', emoji: '🏺', grades: [10], label: () => '歴史総合' },
+        { id: 'japan', emoji: '🏯', grades: [12], label: () => '日本史探究' },
+        { id: 'world', emoji: '🏛️', grades: [12], label: () => '世界史探究' },
         { id: 'civics', emoji: '⚖️', grades: [11], label: () => '公共' },
+        { id: 'politics', emoji: '📈', grades: [12], label: () => '政治・経済' },
         { id: 'english', emoji: '🔤', grades: span(3, 11), label: grade => HIGH_NAMES.english[grade] || '英語' },
         { id: 'info', emoji: '💻', grades: [10], label: () => '情報I' },
         { id: 'life', emoji: '🌻', grades: [1, 2], label: () => '生活' },
@@ -151,11 +154,25 @@
         const [clue, answer, why] = R.pick(list);
         return choice(question(clue), answer, R.shuffle([...new Set(list.map(row => row[1]))].filter(other => other !== answer)).slice(0, 3), why || `${clue} … **${answer}**`);
     };
+    /** 年の書き方。紀元前はマイナスの数で渡す */
+    const era = year => (year < 0 ? `前${-year}年` : `${year}年`);
     /** できごとを 4 つ選んで、古い順に並べる。list は [年, できごと] の並び */
     const timeline = list => R => {
         const picked = [...new Map(R.shuffle(list).map(event => [event[0], event])).values()].slice(0, 4).sort((a, b) => a[0] - b[0]);
-        return order('古い順に並べると？', picked.map(event => event[1]), picked.map(([year, event]) => `${year}年 ${event}`).join('\n'));
+        return order('古い順に並べると？', picked.map(event => event[1]), picked.map(([year, event]) => `${era(year)} ${event}`).join('\n'));
     };
+    /** 年表を、スライダーで 1 つずつたどる図。notes は、できごとごとの説明 */
+    const walk = (events, notes) => ({
+        sliders: [{ label: 'できごと', min: 0, max: events.length - 1, value: 0, show: i => era(events[i][0]) }],
+        draw: (F, now) => ({
+            fig: F.svg(360, 20 + events.length * 28, '年表', F.line(64, 8, 64, 12 + events.length * 28, '#7d93a5', 3), events.map(([year, name], i) => [
+                F.circle(64, 24 + i * 28, i === now ? 9 : 5, { fill: i === now ? '#d9534f' : '#3f7ab0', stroke: 'none' }),
+                F.text(28, 29 + i * 28, era(year).replace('年', ''), { 'font-size': 13 }),
+                F.text(82, 29 + i * 28, name, { 'font-size': 14, 'text-anchor': 'start', 'font-weight': i === now ? 700 : 400 }),
+            ])),
+            text: notes[now],
+        }),
+    });
 
     /** 読む文章（passage）を、問題の上に付ける */
     const withPassage = (passage, questions) => questions.map(q => ({ ...q, passage }));
@@ -260,7 +277,7 @@
         ['分', d => ('01346'.includes(d) ? 'ぷん' : 'ふん')],
         ['本', d => ('0168'.includes(d) ? 'ぽん' : d === '3' ? 'ぼん' : 'ほん')],
         ['匹', d => ('0168'.includes(d) ? 'ぴき' : d === '3' ? 'びき' : 'ひき')],
-        ['人', () => 'にん'], ['日', () => 'にち'], ['月', () => 'がつ'], ['年', () => 'ねん'], ['時', () => 'じ'], ['回', () => 'かい'], ['乗', () => 'じょう'],
+        ['人', () => 'にん'], ['日', () => 'にち'], ['月', () => 'がつ'], ['年', () => 'ねん'], ['時', () => 'じ'], ['世', () => 'せい'], ['回', () => 'かい'], ['乗', () => 'じょう'],
     ]);
     /** 前のことばで読みが変わる漢字。ここで決まらなければ undefined を返す */
     const CONTEXTS = new Map([
@@ -283,12 +300,16 @@
         ['国', before => (/[\d数何両]か$/.test(before) ? 'こく' : null)],
         ['罪', before => (/えん$/.test(before) ? 'ざい' : null)],
         ['波', before => (/[PS]$/.test(before) ? 'は' : null)],
+        ['前', (before, next) => (/\d/.test(next) && !/[\p{L}\d]$/u.test(before) ? 'ぜん' : null)],
         ['額', before => (/[たる]$/.test(before) ? 'がく' : null)],
         ['人', before => (/[百千万億]$/.test(before) ? 'にん' : 'ひと')], ['日', () => 'ひ'], ['年', () => 'とし'], ['時', () => 'とき'], ['回', before => (/[a-zₐ-ₜ] ?$/.test(before) ? 'かい' : 'まわ')], ['本', () => 'ほん'],
     ]);
+    /** かたかなの名前に続くときの読み（ドイツ人、キリスト教、ナイル川など） */
+    const AFTER_KATAKANA = new Map([['人', 'じん'], ['教', 'きょう'], ['川', 'がわ'], ['島', 'とう'], ['海', 'かい'], ['神', 'しん'], ['家', 'け'], ['社', 'しゃ']]);
     /** 前のことばを見て読みを決める */
     function readingByContext(word, before, next) {
         if (/\d$/.test(before) && COUNTERS.has(word) && !(word === '分' && next === 'の')) return COUNTERS.get(word)(before.slice(-1));
+        if (/[ァ-ヶー]$/.test(before) && AFTER_KATAKANA.has(word)) return AFTER_KATAKANA.get(word);
         return CONTEXTS.has(word) ? CONTEXTS.get(word)(before, next) : null;
     }
 
@@ -408,7 +429,7 @@
     const getCourse = id => registered.get(id);
 
     const SchoolKit = {
-        GRADES, SUBJECTS, COURSES, R, round, choice, number, numbers, order, gcd, frac, fraction, signed, paren, poly, others, pick, algebra, terms, quiz, timeline, withPassage, say, listen, english, kanjiUnit, wordQuestions, makeQuestion, createDealer,
+        GRADES, SUBJECTS, COURSES, R, round, choice, number, numbers, order, gcd, frac, fraction, signed, paren, poly, others, pick, algebra, terms, quiz, timeline, walk, withPassage, say, listen, english, kanjiUnit, wordQuestions, makeQuestion, createDealer,
         setReader, splitReadings, parse, fill, plainText, speechText, register, getCourse,
     };
     if (typeof window !== 'undefined') window.SchoolKit = SchoolKit;
