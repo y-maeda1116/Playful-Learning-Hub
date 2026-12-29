@@ -1,22 +1,10 @@
 /** 高校 数学I・数学A（高等学校学習指導要領の「数学I」「数学A」の内容に合わせた書き下ろし） */
 (function () {
     const Kit = typeof module !== 'undefined' ? require('../kit.js') : window.SchoolKit;
-    const { choice, number, numbers, order, round, gcd, signed, paren, poly, others } = Kit;
+    const { choice, number, numbers, order, round, gcd, signed, paren, pick, algebra } = Kit;
 
-    const nonZero = (R, max) => R.int(1, max) * R.pick([1, -1]);
-    const quad = (a, b, c) => poly([[a, 'x²'], [b, 'x'], [c, '']]);
-    const linear = (a, b) => poly([[a, 'x'], [b, '']]);
-    const calc = (expression, verb, answer, wrongs, why) => choice(`${expression} を${verb}すると？`, answer, others(answer, wrongs), why);
-    const pick = (text, answer, wrongs, why, fig) => choice(text, answer, others(answer, wrongs), why, fig);
-    /** 約分した分数。負の数はマイナスを前に出す */
-    const rat = (top, bottom) => {
-        const g = gcd(Math.abs(top), Math.abs(bottom)) * Math.sign(bottom); const [p, q] = [top / g, bottom / g];
-        return q === 1 ? signed(p) : `${p < 0 ? '−' : ''}[${Math.abs(p)}/${q}]`;
-    };
-    const ratio = (text, [top, bottom], wrongs, why, fig) => pick(text, rat(top, bottom), [...wrongs, [top + 1, bottom + 1], [top + 1, bottom + 2], [bottom - top + 2, bottom + 3]].map(([p, q]) => rat(p, q)), why, fig);
-    const factorial = n => (n < 2 ? 1 : n * factorial(n - 1));
-    const permute = (n, r) => factorial(n) / factorial(n - r);
-    const combine = (n, r) => permute(n, r) / factorial(r);
+    const { nonZero, quad, linear, rat, ratio, factorial, permute, combine } = algebra;
+    const calc = (expression, verb, answer, wrongs, why) => pick(`${expression} を${verb}すると？`, answer, wrongs, why);
     const sub = n => [...String(n)].map(d => '₀₁₂₃₄₅₆₇₈₉'[d]).join('');
     const TRIPLES = [[3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25], [20, 21, 29]];
     /** 60°・120° をはさむ 2 辺と、その向かいの辺 */
